@@ -57,4 +57,4 @@ TARGET_LD_SHIM_LIBS += \
     /vendor/lib/libsec-ril.so|libcutils_shim.so
 
 # Inherit from the proprietary version
--include vendor/samsung/chagalllte/BoardConfigVendor.mk
+include vendor/samsung/chagalllte/BoardConfigVendor.mk
