@@ -30,6 +30,7 @@ TARGET_KERNEL_CONFIG := lineageos_chagalllte_defconfig
 
 # HIDL
 DEVICE_MANIFEST_FILE += $(LOCAL_PATH)/manifest.xml
+DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += $(LOCAL_PATH)/framework_compatibility_matrix.xml
 
 # Legacy BLOB Support
 TARGET_PROCESS_SDK_VERSION_OVERRIDE += \
