@@ -1,0 +1,43 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:37 +0000
+Subject: libmeminfo: Skip the GPU memory map when it is missing
+
+BpfMapRO aborts when it cannot open its map, so on a kernel without
+eBPF the GPU memory readers abort the calling process, system_server
+included, before their isValid() check can run. Return no value when
+the pinned map does not exist.
+---
+ sysmeminfo.cpp | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/sysmeminfo.cpp b/sysmeminfo.cpp
+index c014987916efbe68b37421bea65ff538ab2a8d4f..245696e48c41f68ed339ef0f5148ae91ba57772b 100644
+--- a/sysmeminfo.cpp
++++ b/sysmeminfo.cpp
+@@ -415,6 +415,12 @@ bool ReadPerProcessGpuMem([[maybe_unused]] std::unordered_map<uint32_t, uint64_t
+ #if defined(__ANDROID__) && !defined(__ANDROID_APEX__) && !defined(__ANDROID_VNDK__)
+     static constexpr const char kBpfGpuMemTotalMap[] = "/sys/fs/bpf/map_gpuMem_gpu_mem_total_map";
+ 
++    // BpfMapRO aborts when the map cannot be opened, so check that it exists
++    // first: kernels without eBPF have no pinned maps.
++    if (access(kBpfGpuMemTotalMap, F_OK) != 0) {
++        return false;
++    }
++
+     // Use the read-only wrapper BpfMapRO to properly retrieve the read-only map.
+     auto map = bpf::BpfMapRO<uint64_t, uint64_t>(kBpfGpuMemTotalMap);
+     if (!map.isValid()) {
+@@ -469,6 +475,12 @@ bool ReadProcessGpuUsageKb([[maybe_unused]] uint32_t pid, [[maybe_unused]] uint3
+     // BPF Key [32-bits GPU ID | 32-bits PID]
+     uint64_t kBpfKeyGpuUsage = ((uint64_t)gpu_id << 32) | pid;
+ 
++    // BpfMapRO aborts when the map cannot be opened, so check that it exists
++    // first: kernels without eBPF have no pinned maps.
++    if (access(kBpfGpuMemTotalMap, F_OK) != 0) {
++        return false;
++    }
++
+     // Use the read-only wrapper BpfMapRO to properly retrieve the read-only map.
+     auto map = bpf::BpfMapRO<uint64_t, uint64_t>(kBpfGpuMemTotalMap);
+     if (!map.isValid()) {
