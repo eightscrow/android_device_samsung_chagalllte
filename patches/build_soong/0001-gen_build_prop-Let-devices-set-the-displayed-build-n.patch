@@ -1,0 +1,38 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:24 +0000
+Subject: gen_build_prop: Let devices set the displayed build number
+
+LineageOS 24.0 builds ro.build.display.id from fixed values, and a
+device property with spaces is split into words by the product
+variables. Accept a BuildDisplayId override, which keeps its spaces,
+and print it in place of the default.
+---
+ scripts/gen_build_prop.py | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/scripts/gen_build_prop.py b/scripts/gen_build_prop.py
+index 639967ea451ec8c86766814313b86bf84c9c41a1..3c26d0088ece1d5ec10d902c6b0895960921fe63 100644
+--- a/scripts/gen_build_prop.py
++++ b/scripts/gen_build_prop.py
+@@ -127,6 +127,9 @@ def parse_args():
+ 
+   config["LineageDesc"] = config["BuildDesc"]
+   config["LineageDevice"] = config["DeviceName"]
++  # The build number shown in Settings; a device sets it with a BuildDisplayId
++  # entry in PRODUCT_BUILD_PROP_OVERRIDES, and empty keeps the default.
++  config["BuildDisplayId"] = ""
+ 
+   if config["BuildNumber"].startswith("eng."):
+     config["BuildNumber"] = config["DateUtc"]
+@@ -220,7 +223,9 @@ def generate_build_info(args):
+   print(f"ro.build.uuid?={config['BuildUUID']}")
+ 
+   # ro.build.display.id is shown under Settings -> About Phone
+-  if config["BuildVariant"] != "eng":
++  if config["BuildDisplayId"]:
++    print(f"ro.build.display.id?={config['BuildDisplayId']}")
++  elif config["BuildVariant"] != "eng":
+     # User builds should show:
+     # release build number or branch.buld_number non-release builds
+ 
