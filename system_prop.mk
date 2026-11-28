@@ -24,6 +24,4 @@ PRODUCT_PROPERTY_OVERRIDES += \
     keyguard.no_require_sim=true \
     vendor.rild.libpath=/vendor/lib/libsec-ril.so \
     ro.telephony.default_network=9 \
-    ro.telephony.mms_data_profile=5 \
-    ro.telephony.ril_class=SlteRIL \
-    ro.ril.telephony.mqanelements=6 
+    ro.telephony.mms_data_profile=5
