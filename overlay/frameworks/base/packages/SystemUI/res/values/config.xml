@@ -27,4 +27,7 @@
 
     <bool name="config_enablePrivacyDot">false</bool>
 
+    <!-- Keyguard queries the remaining attempts with an empty code, which libsec-ril counts as a failed attempt -->
+    <bool name="config_enableSimUnlockAttemptQuery">false</bool>
+
 </resources>
