@@ -1,0 +1,111 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:31 +0000
+Subject: libnetworkstats: Read UID stats from xt_qtaguid without BPF
+
+On kernels without eBPF the per-UID counters come from xt_qtaguid. They
+grow from boot, while the caller expects the traffic since the previous
+read, as the BPF stats map gives it, so the change since the previous
+read is returned.
+---
+ .../libs/libnetworkstats/BpfNetworkStats.cpp  | 72 ++++++++++++++++++-
+ 1 file changed, 71 insertions(+), 1 deletion(-)
+
+diff --git a/service-t/native/libs/libnetworkstats/BpfNetworkStats.cpp b/service-t/native/libs/libnetworkstats/BpfNetworkStats.cpp
+index 68aee24f501edbb0117b166b1478d355b0c9d4fd..bd78d05f9fbcd22152935c6ab79d8781a0a998e3 100644
+--- a/service-t/native/libs/libnetworkstats/BpfNetworkStats.cpp
++++ b/service-t/native/libs/libnetworkstats/BpfNetworkStats.cpp
+@@ -20,7 +20,10 @@
+ #include <stdio.h>
+ #include <string.h>
+ #include <unistd.h>
++#include <map>
++#include <mutex>
+ #include <string>
++#include <tuple>
+ #include <unordered_set>
+ #include <utility>
+ 
+@@ -77,6 +80,65 @@ static int qtaguidIfaceStats(std::vector<std::pair<std::string, StatsValue>>* if
+     return 0;
+ }
+ 
++// Per-UID counters that xt_qtaguid keeps (netd adds the owner rules that
++// fill them on kernels without eBPF). The counters grow from boot, while
++// the framework expects what was added since the previous read, like the
++// BPF stats map that is cleared on read, so the difference is returned.
++static int qtaguidUidStatsDelta(std::vector<stats_line>* lines) {
++    using Key = std::tuple<std::string, uint32_t, uint32_t, uint32_t>;
++    static std::mutex lock;
++    static std::map<Key, stats_line> previous;
++
++    FILE* fp = fopen("/proc/net/xt_qtaguid/stats", "re");
++    if (!fp) return -errno;
++
++    std::lock_guard<std::mutex> guard(lock);
++    std::map<Key, stats_line> current;
++    char line[512];
++    while (fgets(line, sizeof(line), fp)) {
++        int idx;
++        char iface[IFNAMSIZ];
++        uint64_t acctTag;
++        uint32_t uid, set;
++        uint64_t rxBytes, rxPackets, txBytes, txPackets;
++        if (sscanf(line, "%d %15s 0x%" SCNx64 " %u %u %" SCNu64 " %" SCNu64 " %" SCNu64
++                   " %" SCNu64, &idx, iface, &acctTag, &uid, &set, &rxBytes, &rxPackets,
++                   &txBytes, &txPackets) != 9) {
++            continue;  // the header line
++        }
++        if (!strcmp(iface, "lo")) continue;
++        stats_line entry = {};
++        strlcpy(entry.iface, iface, sizeof(entry.iface));
++        entry.uid = uid;
++        entry.set = set;
++        entry.tag = (uint32_t)(acctTag >> 32);
++        entry.rxBytes = rxBytes;
++        entry.rxPackets = rxPackets;
++        entry.txBytes = txBytes;
++        entry.txPackets = txPackets;
++        current[Key(entry.iface, entry.uid, entry.set, entry.tag)] = entry;
++    }
++    fclose(fp);
++
++    for (const auto& [key, now] : current) {
++        stats_line delta = now;
++        auto old = previous.find(key);
++        if (old != previous.end() && now.rxBytes >= old->second.rxBytes &&
++            now.rxPackets >= old->second.rxPackets && now.txBytes >= old->second.txBytes &&
++            now.txPackets >= old->second.txPackets) {
++            delta.rxBytes -= old->second.rxBytes;
++            delta.rxPackets -= old->second.rxPackets;
++            delta.txBytes -= old->second.txBytes;
++            delta.txPackets -= old->second.txPackets;
++        }
++        if (delta.rxBytes || delta.rxPackets || delta.txBytes || delta.txPackets) {
++            lines->push_back(delta);
++        }
++    }
++    previous.swap(current);
++    return 0;
++}
++
+ BpfMapRW<uint32_t, IfaceValue>& getIfaceIndexNameMap() {
+     constexpr bool exclusive = true;
+     static BpfMapRW<uint32_t, IfaceValue> ifaceIndexNameMap(IFACE_INDEX_NAME_MAP_PATH, exclusive);
+@@ -301,7 +363,15 @@ int parseBpfNetworkStatsDetailInternal(std::vector<stats_line>& lines,
+ }
+ 
+ int parseBpfNetworkStatsDetail(std::vector<stats_line>* lines) {
+-    if (!statsMapsLoaded()) return 0;
++    if (!statsMapsLoaded()) {
++        // The interface totals do not depend on these counters, so a read
++        // error leaves only the per-app usage empty.
++        if (int ret = qtaguidUidStatsDelta(lines)) {
++            ALOGE("Cannot read the xt_qtaguid UID stats: %s", strerror(-ret));
++        }
++        groupNetworkStats(*lines);
++        return 0;
++    }
+     static BpfMapRO<uint32_t, uint32_t> configurationMap(CONFIGURATION_MAP_PATH);
+     static BpfMap<StatsKey, StatsValue> statsMapA(STATS_MAP_A_PATH);
+     static BpfMap<StatsKey, StatsValue> statsMapB(STATS_MAP_B_PATH);

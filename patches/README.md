@@ -21,6 +21,7 @@ Apply from the Android source root after syncing these revisions:
 | packages/apps/SetupWizard | LineageOS/android_packages_apps_SetupWizard | 1d158e23847b5d9f9523ce6cfc51df2b0c54f6cd |
 | packages/apps/Updater | LineageOS/android_packages_apps_Updater | 1445c6104ffb33123d4e449a60e3c054ed5a9ee0 |
 | packages/apps/WallpaperPicker2 | LineageOS/android_packages_apps_WallpaperPicker2 | faf11f2e8e1e36b07e3163831d34190ab7187265 |
+| packages/modules/Connectivity | LineageOS/android_packages_modules_Connectivity | 7c04d866538e6f689823b769fb5c1e614ca0e295 |
 
 ```sh
 git -C art apply ../device/samsung/chagalllte/patches/art/0001-art-Conditionally-remove-version-check-for-memfd_cre.patch
@@ -83,6 +84,16 @@ git -C packages/apps/SetupWizard apply ../../../device/samsung/chagalllte/patche
 git -C packages/apps/Updater apply ../../../device/samsung/chagalllte/patches/packages_apps_Updater/0001-Updater-Let-devices-hide-the-recovery-update-option.patch
 git -C packages/apps/WallpaperPicker2 apply ../../../device/samsung/chagalllte/patches/packages_apps_WallpaperPicker2/0001-WallpaperPicker2-Decode-thumbnail-resources-at-full-.patch
 git -C packages/apps/WallpaperPicker2 apply ../../../device/samsung/chagalllte/patches/packages_apps_WallpaperPicker2/0002-WallpaperPicker2-Key-cached-resource-images-by-thumb.patch
+git -C packages/modules/Connectivity apply ../../../device/samsung/chagalllte/patches/packages_modules_Connectivity/0001-Allow-failing-to-load-bpf-programs-for-BPF-less-devi.patch
+git -C packages/modules/Connectivity apply ../../../device/samsung/chagalllte/patches/packages_modules_Connectivity/0002-Support-non-working-BPF-maps-on-old-BPF-less-kernel.patch
+git -C packages/modules/Connectivity apply ../../../device/samsung/chagalllte/patches/packages_modules_Connectivity/0003-Additional-bpf-prevent-crash.patch
+git -C packages/modules/Connectivity apply ../../../device/samsung/chagalllte/patches/packages_modules_Connectivity/0004-Some-additional-handling-of-bpf-less-device.patch
+git -C packages/modules/Connectivity apply ../../../device/samsung/chagalllte/patches/packages_modules_Connectivity/0005-NetworkStatsService-Run-without-the-BPF-stats-maps.patch
+git -C packages/modules/Connectivity apply ../../../device/samsung/chagalllte/patches/packages_modules_Connectivity/0006-ClatCoordinator-make-CLAT-permission-checks-non-fata.patch
+git -C packages/modules/Connectivity apply ../../../device/samsung/chagalllte/patches/packages_modules_Connectivity/0007-libeventpolling-Skip-the-BPF-ring-buffers-that-are-n.patch
+git -C packages/modules/Connectivity apply ../../../device/samsung/chagalllte/patches/packages_modules_Connectivity/0008-ClatCoordinator-Start-clatd-without-the-cookie-tag-m.patch
+git -C packages/modules/Connectivity apply ../../../device/samsung/chagalllte/patches/packages_modules_Connectivity/0009-libnetworkstats-Read-interface-stats-from-xt_qtaguid.patch
+git -C packages/modules/Connectivity apply ../../../device/samsung/chagalllte/patches/packages_modules_Connectivity/0010-libnetworkstats-Read-UID-stats-from-xt_qtaguid-witho.patch
 ```
 
 Do not reapply patches already present in the source tree.

@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Pierre-Hugues Husson <phh@phh.me>
+Date: Mon, 16 Jun 2025 16:21:55 -0400
+Subject: Some additional handling of bpf-less device
+
+Change-Id: I7360ef049fd57d0f27a4579719b7ec05bba971b0
+[eightscrow: from
+https://github.com/MisterZtr/LineageOS_gsi/blob/7bf212f449d1aa253ebc97b1ab3c4924be88effa/patches/trebledroid/platform_packages_modules_Connectivity/0009-Some-additional-handling-of-bpf-less-device.patch;
+getNetPermForUid hunk dropped, already in TRAFFIC_PERMISSION_INTERNET]
+---
+ service/src/com/android/server/BpfNetMaps.java | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/service/src/com/android/server/BpfNetMaps.java b/service/src/com/android/server/BpfNetMaps.java
+index 5e22ea148fbce036b295fc5047e72495437b895c..d44d8cdb3306cda3e96f458606175789d280cc10 100644
+--- a/service/src/com/android/server/BpfNetMaps.java
++++ b/service/src/com/android/server/BpfNetMaps.java
+@@ -1785,6 +1785,7 @@ public class BpfNetMaps {
+             final InetAddress address, final int protocol, final int remotePort,
+             final boolean isAllowed) {
+         throwIfPre25Q2("addLocalNetAccess is not available on pre-B devices");
++        if (sLocalNetAccessMap == null) return;
+         if (iface == null) {
+             Log.e(TAG, "Null iface, skip addLocalNetAccess for " + address);
+             return;
+@@ -1821,6 +1822,7 @@ public class BpfNetMaps {
+     public void removeLocalNetAccess(final int lpmBitlen, @Nullable final String iface,
+             final InetAddress address, final int protocol, final int remotePort) {
+         throwIfPre25Q2("removeLocalNetAccess is not available on pre-B devices");
++        if (sLocalNetAccessMap == null) return;
+         final int ifIndex;
+         if (iface == null) {
+             ifIndex = 0;

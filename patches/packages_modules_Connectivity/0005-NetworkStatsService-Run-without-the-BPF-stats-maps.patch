@@ -1,0 +1,48 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:26 +0000
+Subject: NetworkStatsService: Run without the BPF stats maps
+
+The maps are absent on kernels without eBPF, where every counter set
+change would otherwise report a WTF.
+---
+ .../src/com/android/server/net/BpfInterfaceMapHelper.java   | 1 +
+ .../src/com/android/server/net/NetworkStatsService.java     | 6 ++----
+ 2 files changed, 3 insertions(+), 4 deletions(-)
+
+diff --git a/service-t/src/com/android/server/net/BpfInterfaceMapHelper.java b/service-t/src/com/android/server/net/BpfInterfaceMapHelper.java
+index d569b78d15729e2ba7eb30ffc111e6366a3115ff..6f2451b3b84b97ae6a83427e2610c043118e3445 100644
+--- a/service-t/src/com/android/server/net/BpfInterfaceMapHelper.java
++++ b/service-t/src/com/android/server/net/BpfInterfaceMapHelper.java
+@@ -91,6 +91,7 @@ public class BpfInterfaceMapHelper {
+         BpfDump.dumpMapStatus(mIndexToIfaceBpfMap, pw, "IfaceIndexNameMap",
+                 IFACE_INDEX_NAME_MAP_PATH);
+         pw.decreaseIndent();
++        if (mIndexToIfaceBpfMap == null) return;
+         pw.println("BPF map content:");
+         pw.increaseIndent();
+         BpfDump.dumpMap(mIndexToIfaceBpfMap, pw, "IfaceIndexNameMap",
+diff --git a/service-t/src/com/android/server/net/NetworkStatsService.java b/service-t/src/com/android/server/net/NetworkStatsService.java
+index 709a2de89403a6459d112339dc0941ea3151c20d..1710f8aea84108253d74a60be3cdc6ab63cf6a81 100644
+--- a/service-t/src/com/android/server/net/NetworkStatsService.java
++++ b/service-t/src/com/android/server/net/NetworkStatsService.java
+@@ -706,6 +706,7 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
+                 mDeps.enabledBroadcastNetworkStatsUpdatedRateLimiting(mContext);
+ 
+         mSkDestroyListener = mDeps.makeSkDestroyListener((message) -> {
++            if (mCookieTagMap == null) return;
+             final StructInetDiagSockId sockId = message.inetDiagMsg.id;
+             try {
+                 mCookieTagMap.deleteEntry(new S64(sockId.cookie));
+@@ -2053,10 +2054,7 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
+     }
+ 
+     private void setKernelCounterSet(int uid, int set) {
+-        if (mUidCounterSetMap == null) {
+-            Log.wtf(TAG, "Fail to set UidCounterSet: Null bpf map");
+-            return;
+-        }
++        if (mUidCounterSetMap == null) return;
+ 
+         if (set == SET_DEFAULT) {
+             try {

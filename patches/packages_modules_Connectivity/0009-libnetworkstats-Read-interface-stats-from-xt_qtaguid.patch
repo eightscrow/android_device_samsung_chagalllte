@@ -1,0 +1,105 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:30 +0000
+Subject: libnetworkstats: Read interface stats from xt_qtaguid without BPF
+
+On kernels without eBPF the interface counters come from the device
+totals that xt_qtaguid keeps, which need no iptables rules.
+---
+ .../libs/libnetworkstats/BpfNetworkStats.cpp  | 57 ++++++++++++++++++-
+ 1 file changed, 55 insertions(+), 2 deletions(-)
+
+diff --git a/service-t/native/libs/libnetworkstats/BpfNetworkStats.cpp b/service-t/native/libs/libnetworkstats/BpfNetworkStats.cpp
+index b41d71cf7f47ac42cda49d50ead35176e5665dfb..68aee24f501edbb0117b166b1478d355b0c9d4fd 100644
+--- a/service-t/native/libs/libnetworkstats/BpfNetworkStats.cpp
++++ b/service-t/native/libs/libnetworkstats/BpfNetworkStats.cpp
+@@ -14,11 +14,15 @@
+  * limitations under the License.
+  */
+ 
++#include <errno.h>
+ #include <inttypes.h>
+ #include <net/if.h>
++#include <stdio.h>
+ #include <string.h>
+ #include <unistd.h>
++#include <string>
+ #include <unordered_set>
++#include <utility>
+ 
+ #include <utils/Log.h>
+ #include <utils/misc.h>
+@@ -46,6 +50,33 @@ static bool statsMapsLoaded() {
+     return loaded;
+ }
+ 
++// Device counters that xt_qtaguid keeps per interface, including those of
++// interfaces that went down. Used when the BPF stats maps are not loaded.
++static int qtaguidIfaceStats(std::vector<std::pair<std::string, StatsValue>>* ifaces) {
++    FILE* fp = fopen("/proc/net/xt_qtaguid/iface_stat_all", "re");
++    if (!fp) return -errno;
++
++    char line[256];
++    while (fgets(line, sizeof(line), fp)) {
++        char name[IFNAMSIZ];
++        int active;
++        StatsValue total = {};
++        StatsValue dev = {};
++        if (sscanf(line, "%15s %d %" SCNu64 " %" SCNu64 " %" SCNu64 " %" SCNu64
++                   " %" SCNu64 " %" SCNu64 " %" SCNu64 " %" SCNu64,
++                   name, &active, &total.rxBytes, &total.rxPackets, &total.txBytes,
++                   &total.txPackets, &dev.rxBytes, &dev.rxPackets, &dev.txBytes,
++                   &dev.txPackets) != 10) {
++            continue;
++        }
++        if (!strcmp(name, "lo")) continue;
++        total += dev;
++        ifaces->emplace_back(name, total);
++    }
++    fclose(fp);
++    return 0;
++}
++
+ BpfMapRW<uint32_t, IfaceValue>& getIfaceIndexNameMap() {
+     constexpr bool exclusive = true;
+     static BpfMapRW<uint32_t, IfaceValue> ifaceIndexNameMap(IFACE_INDEX_NAME_MAP_PATH, exclusive);
+@@ -177,7 +208,15 @@ int bpfGetIfaceStatsInternal(const char* iface, StatsValue* stats,
+ }
+ 
+ int bpfGetIfaceStats(const char* iface, StatsValue* stats) {
+-    if (!statsMapsLoaded()) return -ENOENT;
++    if (!statsMapsLoaded()) {
++        std::vector<std::pair<std::string, StatsValue>> ifaces;
++        if (int ret = qtaguidIfaceStats(&ifaces)) return ret;
++        *stats = {};
++        for (const auto& [name, value] : ifaces) {
++            if (!iface || name == iface) *stats += value;
++        }
++        return 0;
++    }
+     return bpfGetIfaceStatsInternal(iface, stats, getIfaceStatsMap(), ifindex2name);
+ }
+ 
+@@ -327,7 +366,21 @@ int parseBpfNetworkStatsDevInternal(std::vector<stats_line>& lines,
+ }
+ 
+ int parseBpfNetworkStatsDev(std::vector<stats_line>* lines) {
+-    if (!statsMapsLoaded()) return -ENOENT;
++    if (!statsMapsLoaded()) {
++        std::vector<std::pair<std::string, StatsValue>> ifaces;
++        if (int ret = qtaguidIfaceStats(&ifaces)) return ret;
++        const StatsKey key = {
++            .uid = (uint32_t)UID_ALL,
++            .tag = (uint32_t)TAG_NONE,
++            .counterSet = (uint32_t)SET_ALL,
++        };
++        for (const auto& [name, value] : ifaces) {
++            IfaceValue ifname = {};
++            strlcpy(ifname.name, name.c_str(), sizeof(ifname.name));
++            lines->push_back(populateStatsEntry(key, value, ifname));
++        }
++        return 0;
++    }
+     return parseBpfNetworkStatsDevInternal(*lines, getIfaceStatsMap(), ifindex2name);
+ }
+ 

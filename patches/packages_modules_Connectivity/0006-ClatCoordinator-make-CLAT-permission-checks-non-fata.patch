@@ -1,0 +1,49 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: "Christopher A. Williamson" <contact@chrisaw.io>
+Date: Tue, 17 Mar 2026 23:18:19 +0000
+Subject: ClatCoordinator: make CLAT permission checks non-fatal for GSI
+
+Make BPF obj_get failures in ClatCoordinator non-fatal (ALOGE instead
+of ALOGF + abort) and unconditionally skip CLAT permission verification
+on pre-5.10 kernels. The isGsiImage() guard is removed so the
+relaxation applies to all GSI-compatible devices, not just official
+GSI builds.
+
+On older kernels where BPF programs may not have loaded correctly, the
+CLAT permission check would abort the connectivity service, breaking
+all networking. With this change, CLAT (IPv4-over-IPv6 translation)
+may not function on affected devices, but all other connectivity
+continues to work.
+
+[eightscrow: from
+https://github.com/MisterZtr/LineageOS_gsi/blob/7bf212f449d1aa253ebc97b1ab3c4924be88effa/patches/trebledroid-staging/platform_packages_modules_Connectivity/0002-ClatCoordinator-make-CLAT-permission-checks-non-fata.patch;
+skip before the BPF checks; Android 17 has no isGsiImage() guard]
+---
+ .../com_android_server_connectivity_ClatCoordinator.cpp    | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/service/jni/com_android_server_connectivity_ClatCoordinator.cpp b/service/jni/com_android_server_connectivity_ClatCoordinator.cpp
+index 70991ebad37d4f196850d4d777b960a604f2c7b8..4e231eac11c6379608819d72587fdd2a3a1c11a6 100644
+--- a/service/jni/com_android_server_connectivity_ClatCoordinator.cpp
++++ b/service/jni/com_android_server_connectivity_ClatCoordinator.cpp
+@@ -84,7 +84,7 @@ static void verifyPerms(const char * const path,
+       case VERIFY_MAP_RW: fd = bpf::mapRetrieveLocklessRW(path); break;
+     }
+ 
+-    if (fd < 0) ALOGF("bpf_obj_get '%s' failed, errno=%d", path, errno);
++    if (fd < 0) ALOGE("bpf_obj_get '%s' failed, errno=%d", path, errno);
+ 
+     if (fd >= 0) close(fd);
+ }
+@@ -113,6 +113,11 @@ static void verifyClatPerms() {
+     // Clat BPF was only mainlined during T.
+     if (!modules::sdklevel::IsAtLeastT()) return;
+ 
++    if (!bpf::isAtLeastKernelVersion(5, 10, 0)) {
++        ALOGW("Kernel < 5.10 detected, skipping CLAT perms for legacy kernel.");
++        return;
++    }
++
+     V("/sys/fs/bpf", S_IFDIR|S_ISVTX|0777, ROOT, ROOT, "fs_bpf", DIR);
+ 
+     V("/sys/fs/bpf/net_shared", S_IFDIR|01777, ROOT, ROOT, "fs_bpf_net_shared", DIR);

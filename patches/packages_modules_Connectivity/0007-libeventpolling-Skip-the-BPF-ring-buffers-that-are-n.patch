@@ -1,0 +1,102 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:28 +0000
+Subject: libeventpolling: Skip the BPF ring buffers that are not pinned
+
+A BpfRingbuf constructor aborts when its map is missing, which takes
+system_server down on kernels without eBPF.
+---
+ .../libs/libeventpolling/LocalNetEventHandler.cpp      | 10 +++++++++-
+ .../libs/libeventpolling/LoopbackEventHandler.cpp      |  6 ++++++
+ .../include/libeventpolling/LocalNetEventHandler.h     |  4 +++-
+ .../server/connectivity/LocalNetEventListener.java     |  2 +-
+ 4 files changed, 19 insertions(+), 3 deletions(-)
+
+diff --git a/service/native/libs/libeventpolling/LocalNetEventHandler.cpp b/service/native/libs/libeventpolling/LocalNetEventHandler.cpp
+index 59c28445fb9a4b3f0065a5fa48c0f133a093adbd..e466ed54845a8fb8aafc36d351790628c4918042 100644
+--- a/service/native/libs/libeventpolling/LocalNetEventHandler.cpp
++++ b/service/native/libs/libeventpolling/LocalNetEventHandler.cpp
+@@ -17,6 +17,8 @@
+ 
+ #include "libeventpolling/LocalNetEventHandler.h"
+ 
++#include <unistd.h>
++
+ #include <memory>
+ #include <vector>
+ 
+@@ -36,6 +38,10 @@ using bpf::RingbufEventPoller;
+ LocalNetEventHandler::LocalNetEventRingbuf *LocalNetEventHandler::GetRingbuf() {
+     static LocalNetEventRingbuf *const sRingbuf =
+         []() -> LocalNetEventRingbuf * {
++        if (access(LOCAL_NET_NOTE_OP_RINGBUF_PATH, F_OK)) {
++            ALOGW("No local network access ring buffer");
++            return nullptr;
++        }
+         auto rb = std::make_unique<LocalNetEventRingbuf>(
+             LOCAL_NET_NOTE_OP_RINGBUF_PATH);
+         return rb.release();
+@@ -46,8 +52,10 @@ LocalNetEventHandler::LocalNetEventRingbuf *LocalNetEventHandler::GetRingbuf() {
+ // static
+ std::vector<uint32_t> LocalNetEventHandler::ConsumeAll() {
+     std::vector<uint32_t> uids_pids;
++    LocalNetEventRingbuf *ringbuf = GetRingbuf();
++    if (!ringbuf) return uids_pids;
+     base::Result<int> ret =
+-        GetRingbuf()->ConsumeAll([&](const LocalNetNoteOp &event) {
++        ringbuf->ConsumeAll([&](const LocalNetNoteOp &event) {
+             uids_pids.push_back(event.uid);
+             uids_pids.push_back(event.pid);
+         });
+diff --git a/service/native/libs/libeventpolling/LoopbackEventHandler.cpp b/service/native/libs/libeventpolling/LoopbackEventHandler.cpp
+index 942bbf653b0feffe28bd9cad2d99315398cc05bb..f1502f104580a85d7b3ff9a0c034ac8178d0f738 100644
+--- a/service/native/libs/libeventpolling/LoopbackEventHandler.cpp
++++ b/service/native/libs/libeventpolling/LoopbackEventHandler.cpp
+@@ -17,6 +17,8 @@
+ 
+ #include "libeventpolling/LoopbackEventHandler.h"
+ 
++#include <unistd.h>
++
+ #include <memory>
+ 
+ #include <bpf/BpfRingbuf.h>
+@@ -53,6 +55,10 @@ bpf::RingbufEventPoller<LoopbackAccessEvent> *
+ LoopbackEventHandler::GetPoller() {
+     static bpf::RingbufEventPoller<LoopbackAccessEvent> *const sPoller =
+         []() -> bpf::RingbufEventPoller<LoopbackAccessEvent> * {
++        if (access(LOOPBACK_ACCESS_RINGBUF_NETD_PATH, F_OK)) {
++            ALOGW("No loopback access ring buffer");
++            return nullptr;
++        }
+         auto rb = std::make_unique<BpfRingbuf<LoopbackAccessEvent>>(
+             LOOPBACK_ACCESS_RINGBUF_NETD_PATH);
+ 
+diff --git a/service/native/libs/libeventpolling/include/libeventpolling/LocalNetEventHandler.h b/service/native/libs/libeventpolling/include/libeventpolling/LocalNetEventHandler.h
+index ce46620ef7c4b790ffec3cef016d6e56384706ca..7c35b386ef0444b3e422547d30d74a372e73fd8d 100644
+--- a/service/native/libs/libeventpolling/include/libeventpolling/LocalNetEventHandler.h
++++ b/service/native/libs/libeventpolling/include/libeventpolling/LocalNetEventHandler.h
+@@ -36,7 +36,9 @@ class LocalNetEventHandler {
+     // Returns a duplicate of the ring buffer file descriptor. This is needed so
+     // we can pass the file descriptor via jni for use in polling in java.
+     static android::base::unique_fd GetNewRingbufFd() {
+-        return GetRingbuf()->GetDuplicateFd();
++        LocalNetEventRingbuf *ringbuf = GetRingbuf();
++        if (!ringbuf) return android::base::unique_fd();
++        return ringbuf->GetDuplicateFd();
+     }
+ 
+     // Consumes all available events in the ring buffer. Returns a list of
+diff --git a/service/src/com/android/server/connectivity/LocalNetEventListener.java b/service/src/com/android/server/connectivity/LocalNetEventListener.java
+index e8d495ca817f5ab877e15b30a45ad12262787543..79be766e6fedf6bc4c4096c1d19a737b901b67c6 100644
+--- a/service/src/com/android/server/connectivity/LocalNetEventListener.java
++++ b/service/src/com/android/server/connectivity/LocalNetEventListener.java
+@@ -98,7 +98,7 @@ public class LocalNetEventListener {
+         if (mStarted) {
+             return;
+         }
+-        if (mMetricsEnabled || mNoteOpsEnabled) {
++        if (mRingbufFd != null && (mMetricsEnabled || mNoteOpsEnabled)) {
+             mLooper.getQueue().addOnFileDescriptorEventListener(mRingbufFd,
+                     EVENT_INPUT | EVENT_ERROR, this::consumeEvents);
+         }
