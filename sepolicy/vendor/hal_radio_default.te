@@ -1,0 +1,2 @@
+# android.hardware.radio@1.4-service.legacy also serves AIDL IRadioConfig.
+binder_use(hal_radio_default)

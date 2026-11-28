@@ -62,6 +62,8 @@ BOARD_PROVIDES_LIBRIL := true
 BOARD_MODEM_TYPE := xmm7260
 $(call soong_config_set,samsungVars,modem_type,$(BOARD_MODEM_TYPE))
 $(call soong_config_set_bool,samsungVars,ril_legacy_gw_signal,true)
+# IRadio 1.0 as slot1-backend, under android.hardware.radio@1.4-service.legacy
+$(call soong_config_set_bool,samsungVars,ril_radio_backend_instance,true)
 
 # SELinux
 include device/lineage/sepolicy/libperfmgr/sepolicy.mk

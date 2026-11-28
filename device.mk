@@ -58,6 +58,7 @@ PRODUCT_PACKAGES += \
     rild-samsung \
     libril-samsung \
     android.hardware.radio@1.0 \
+    android.hardware.radio@1.4-service.legacy \
     android.hardware.radio.deprecated@1.0
 
 # Shims
