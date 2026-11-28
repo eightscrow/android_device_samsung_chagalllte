@@ -26,6 +26,9 @@ $(call inherit-product, device/samsung/chagalllte/device.mk)
 # Inherit some common LineageOS stuff.
 $(call inherit-product, vendor/lineage/config/common_full_tablet.mk)
 
+# APEX
+PRODUCT_COMPRESSED_APEX := false
+
 # Device identifier. This must come after all inclusions
 PRODUCT_DEVICE := chagalllte
 PRODUCT_NAME := lineage_chagalllte
