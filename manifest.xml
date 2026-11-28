@@ -1,16 +1,18 @@
 <manifest version="1.0" type="device">
+    <!-- rild-samsung serves IRadio 1.0 as slot1-backend and ISap as slot1;
+         android.hardware.radio@1.4-service.legacy serves IRadio 1.4 as slot1
+         over it, and IRadioConfig. -->
     <hal format="hidl">
         <name>android.hardware.radio</name>
         <transport>hwbinder</transport>
-        <version>1.0</version>
-        <interface>
-            <name>IRadio</name>
-            <instance>slot1</instance>
-        </interface>
-        <interface>
-            <name>ISap</name>
-            <instance>slot1</instance>
-        </interface>
+        <fqname>@1.0::IRadio/slot1-backend</fqname>
+        <fqname>@1.0::ISap/slot1</fqname>
+        <fqname>@1.4::IRadio/slot1</fqname>
+    </hal>
+    <hal format="aidl">
+        <name>android.hardware.radio.config</name>
+        <version>1</version>
+        <fqname>IRadioConfig/default</fqname>
     </hal>
     <hal format="hidl">
         <name>android.hardware.radio.deprecated</name>
