@@ -1,2 +1,5 @@
+# Hardware composer
+ro.vendor.hwc.relax_bars=1
+
 # Radio
 vendor.rild.libargs=-d /dev/ttyS0
