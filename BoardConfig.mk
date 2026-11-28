@@ -43,9 +43,6 @@ TARGET_KERNEL_ADDITIONAL_FLAGS += \
 DEVICE_MANIFEST_FILE += $(LOCAL_PATH)/manifest.xml
 DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += $(LOCAL_PATH)/framework_compatibility_matrix.xml
 
-# Network Routing
-TARGET_NEEDS_NETD_DIRECT_CONNECT_RULE := true
-
 # Partitions
 BOARD_BOOTIMAGE_PARTITION_SIZE := 8388608
 # The LineageOS recovery does not fit the 10 MiB partition and is not
