@@ -1,0 +1,61 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:12 +0000
+Subject: Taskbar: Do not restart the shade animation for an unchanged state
+
+System UI flags change many times while the notification shade moves,
+and each change restarts the same icon and background animation.
+---
+ .../taskbar/TaskbarActivityContext.java        | 18 ++++++++++++++++++
+ 1 file changed, 18 insertions(+)
+
+diff --git a/quickstep/src/com/android/launcher3/taskbar/TaskbarActivityContext.java b/quickstep/src/com/android/launcher3/taskbar/TaskbarActivityContext.java
+index ba7d96c1b27e4d50aab8b86bd39ca7a28d8bc6ec..f19f3f2323f712d63beec01036a6bd13f5317ec6 100644
+--- a/quickstep/src/com/android/launcher3/taskbar/TaskbarActivityContext.java
++++ b/quickstep/src/com/android/launcher3/taskbar/TaskbarActivityContext.java
+@@ -274,6 +274,9 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
+     // taskbar window is currently fullscreen.
+     private int mTaskbarFullscreenFlags = 0;
+     private boolean mIsNotificationShadeExpanded = false;
++    // Whether a notification shade state was applied to the taskbar, to skip repeats.
++    private boolean mShadeStateKnown;
++    private AnimatorSet mShadeAnimation;
+     // The size we should return to when we call setTaskbarWindowFullscreen(false)
+     private int mLastRequestedNonFullscreenSize;
+     /**
+@@ -1286,6 +1289,10 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
+         onViewDestroyed();
+         removeTaskbarSnapshot();
+         mIsDestroyed = true;
++        if (mShadeAnimation != null) {
++            mShadeAnimation.cancel();
++            mShadeAnimation = null;
++        }
+         setUIController(TaskbarUIController.DEFAULT);
+         mControllers.onDestroy();
+         MAIN_EXECUTOR.execute(() -> {
+@@ -1373,6 +1380,15 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
+             return;
+         }
+ 
++        // System UI flags change often while the shade moves.
++        if (mShadeStateKnown && !isExpandedUpdated && !skipAnim) {
++            return;
++        }
++        mShadeStateKnown = true;
++        if (mShadeAnimation != null) {
++            mShadeAnimation.cancel();
++            mShadeAnimation = null;
++        }
+         float alpha = isExpanded ? 0 : 1;
+         AnimatorSet anim = new AnimatorSet();
+         anim.play(mControllers.taskbarViewController.getTaskbarIconAlpha().get(
+@@ -1402,6 +1418,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
+         anim.start();
+         if (skipAnim) {
+             anim.end();
++        } else {
++            mShadeAnimation = anim;
+         }
+ 
+         updateTaskbarSnapshot(anim, isExpanded);

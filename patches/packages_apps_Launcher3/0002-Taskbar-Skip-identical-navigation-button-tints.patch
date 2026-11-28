@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:13 +0000
+Subject: Taskbar: Skip identical navigation button tints
+
+---
+ .../launcher3/taskbar/NavbarButtonsViewController.java      | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/quickstep/src/com/android/launcher3/taskbar/NavbarButtonsViewController.java b/quickstep/src/com/android/launcher3/taskbar/NavbarButtonsViewController.java
+index c67a1486af4df62a2e498ac3475ce43c22d57604..60299103d6ced6e3e92e8f80d2ddbdfe5e901b09 100644
+--- a/quickstep/src/com/android/launcher3/taskbar/NavbarButtonsViewController.java
++++ b/quickstep/src/com/android/launcher3/taskbar/NavbarButtonsViewController.java
+@@ -980,7 +980,11 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
+      */
+     private void applyButtonColors(int iconColor) {
+         for (ImageView button : mAllButtons) {
+-            button.setImageTintList(ColorStateList.valueOf(iconColor));
++            // Dark intensity updates arrive every frame; skip unchanged tints.
++            ColorStateList tint = button.getImageTintList();
++            if (tint == null || tint.isStateful() || tint.getDefaultColor() != iconColor) {
++                button.setImageTintList(ColorStateList.valueOf(iconColor));
++            }
+             Drawable background = button.getBackground();
+             if (background instanceof KeyButtonRipple) {
+                 ((KeyButtonRipple) background).setDarkIntensity(

@@ -1,0 +1,86 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:15 +0000
+Subject: Launcher3: Allow a simpler return home animation
+
+With ro.sys.launcher.simple_home_animation true, a return home without
+a gesture plays the fallback closing animation, which does not scale
+the window, and the window animation after a home gesture keeps square
+corners, which the hardware composer can compose.
+---
+ .../launcher3/QuickstepTransitionManager.java     | 15 ++++++++++++++-
+ .../android/quickstep/SwipeUpAnimationLogic.java  | 14 ++++++++++----
+ 2 files changed, 24 insertions(+), 5 deletions(-)
+
+diff --git a/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java b/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
+index 4fe7c2c5ada8bd65553ee31201476c2dbc1a10a2..ddd94f4522f7378bf498cd484be6c1d38ba66cb1 100644
+--- a/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
++++ b/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
+@@ -194,6 +194,9 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
+     private static final boolean ENABLE_SHELL_STARTING_SURFACE =
+             SystemProperties.getBoolean("persist.debug.shell_starting_surface", true);
+ 
++    private static final String SIMPLE_HOME_ANIMATION_PROPERTY =
++            "ro.sys.launcher.simple_home_animation";
++
+     /** Duration of status bar animations. */
+     public static final int STATUS_BAR_TRANSITION_DURATION = 120;
+ 
+@@ -1604,6 +1607,15 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
+         return false;
+     }
+ 
++    /**
++     * Returns whether returning home uses the fallback closing animation without a
++     * gesture and square window corners after a home gesture. Some hardware composers
++     * cannot compose windows with rounded corners.
++     */
++    public static boolean isSimpleHomeAnimationEnabled() {
++        return SystemProperties.getBoolean(SIMPLE_HOME_ANIMATION_PROPERTY, false);
++    }
++
+     private boolean shouldPlayFallbackClosingAnimation(RemoteAnimationTarget[] targets) {
+         int numTargets = 0;
+         for (RemoteAnimationTarget target : targets) {
+@@ -2029,7 +2041,8 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
+         boolean playFallBackAnimation = (launcherView == null
+                 && launcherIsForceInvisibleOrOpening)
+                 || mLauncher.getWorkspace().isOverlayShown()
+-                || shouldPlayFallbackClosingAnimation(appTargets);
++                || shouldPlayFallbackClosingAnimation(appTargets)
++                || (!fromPredictiveBack && isSimpleHomeAnimationEnabled());
+ 
+         boolean playWorkspaceReveal = true;
+         boolean skipAllAppsScale = false;
+diff --git a/quickstep/src/com/android/quickstep/SwipeUpAnimationLogic.java b/quickstep/src/com/android/quickstep/SwipeUpAnimationLogic.java
+index 33c5b0c5231468bb588bbcafbb6d3cebe97bd1dc..69350de21eda8cdb1197acd06c88812fc0051386 100644
+--- a/quickstep/src/com/android/quickstep/SwipeUpAnimationLogic.java
++++ b/quickstep/src/com/android/quickstep/SwipeUpAnimationLogic.java
+@@ -32,6 +32,7 @@ import androidx.annotation.Nullable;
+ import androidx.annotation.UiThread;
+ 
+ import com.android.launcher3.DeviceProfile;
++import com.android.launcher3.QuickstepTransitionManager;
+ import com.android.launcher3.Utilities;
+ import com.android.launcher3.anim.AnimatedFloat;
+ import com.android.launcher3.anim.AnimationSuccessListener;
+@@ -468,10 +469,15 @@ public abstract class SwipeUpAnimationLogic implements
+ 
+             cropRectF.roundOut(mCropRect);
+ 
+-            // End on a "round-enough" radius so that the shape reveal doesn't have to do too much
+-            // rounding at the end of the animation.
+-            mStartRadius = taskViewSimulator.getCurrentCornerRadius();
+-            mEndRadius = factory.getEndRadius(cropRectF);
++            if (QuickstepTransitionManager.isSimpleHomeAnimationEnabled()) {
++                mStartRadius = 0;
++                mEndRadius = 0;
++            } else {
++                // End on a "round-enough" radius so that the shape reveal doesn't have to do too
++                // much rounding at the end of the animation.
++                mStartRadius = taskViewSimulator.getCurrentCornerRadius();
++                mEndRadius = factory.getEndRadius(cropRectF);
++            }
+ 
+             mRunningTaskViewStartRectF = invariantStartRect;
+             mTargetTaskView = factory.getTargetTaskView();
