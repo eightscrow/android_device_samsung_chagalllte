@@ -1,0 +1,55 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:08 +0000
+Subject: exynos_omx: Fix the decoder output port in metadata mode
+
+The framework enables native buffers on the output port before metadata
+mode, so UseBuffer and the buffer process paths treated metadata buffers
+as native handles. Report the metadata size as the output buffer size,
+as the encoder does for its metadata input port.
+---
+ component/video/dec/Exynos_OMX_VdecControl.c |  9 +++++++++
+ osal/Exynos_OSAL_Android.cpp                 | 10 ++++++++++
+ 2 files changed, 19 insertions(+)
+
+diff --git a/component/video/dec/Exynos_OMX_VdecControl.c b/component/video/dec/Exynos_OMX_VdecControl.c
+index 1af85a983e4e50e1ef29e89540510aaa734df746..17e05cbc39229a4178736164333d56d9d4f18819 100644
+--- a/component/video/dec/Exynos_OMX_VdecControl.c
++++ b/component/video/dec/Exynos_OMX_VdecControl.c
+@@ -1320,6 +1320,15 @@ OMX_ERRORTYPE Exynos_OMX_VideoDecodeGetParameter(
+             }
+             Exynos_OSAL_Log(EXYNOS_LOG_ESSENTIAL, "[%p][%s] portDefinition->format.video.eColorFormat: 0x%x", pExynosComponent, __FUNCTION__, portDefinition->format.video.eColorFormat);
+         }
++
++#ifdef USE_STOREMETADATA
++        /* output buffers carry metadata, not decoded pixels */
++        if ((portIndex == OUTPUT_PORT_INDEX) &&
++            (pExynosPort->bStoreMetaData == OMX_TRUE) &&
++            (pExynosPort->bIsANBEnabled == OMX_FALSE)) {
++            portDefinition->nBufferSize = MAX_METADATA_BUFFER_SIZE;
++        }
++#endif
+     }
+         break;
+ #endif
+diff --git a/osal/Exynos_OSAL_Android.cpp b/osal/Exynos_OSAL_Android.cpp
+index 13a2e0a6c3b0756892703b1da61795ef2a799677..5773496b56657b7af08f33026ef8eebac8f925f9 100644
+--- a/osal/Exynos_OSAL_Android.cpp
++++ b/osal/Exynos_OSAL_Android.cpp
+@@ -986,6 +986,16 @@ OMX_ERRORTYPE Exynos_OSAL_SetAndroidParameter(
+             if (pMetaParams->bStoreMetaData == OMX_TRUE) {
+                 pExynosPort->bStoreMetaData = pMetaParams->bStoreMetaData;
+                 ret = setBufferProcessTypeForDecoder(pExynosPort);
++                if (ret != OMX_ErrorNone) {
++                    pExynosPort->bStoreMetaData = OMX_FALSE;
++                    goto EXIT;
++                }
++
++                /*
++                 * The framework enables native buffers before metadata
++                 * mode; output buffers then carry metadata, not handles.
++                 */
++                pExynosPort->bIsANBEnabled = OMX_FALSE;
+             } else if ((pMetaParams->bStoreMetaData == OMX_FALSE) &&
+                        (pExynosPort->bStoreMetaData == OMX_TRUE)) {
+                 /* reset to initialized value */

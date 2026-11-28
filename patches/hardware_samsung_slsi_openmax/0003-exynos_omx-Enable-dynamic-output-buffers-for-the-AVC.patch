@@ -1,0 +1,34 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:09 +0000
+Subject: exynos_omx: Enable dynamic output buffers for the AVC decoder
+
+Keep metadata mode for the non-secure AVC decoder when MFC supports
+dynamic DPB, so that ACodec can use dynamic output buffers for adaptive
+playback.
+
+This partially reverts commit bbd7e5de4d1c699816895b77221bb0cff98cd391.
+---
+ component/video/dec/Exynos_OMX_VdecControl.c | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/component/video/dec/Exynos_OMX_VdecControl.c b/component/video/dec/Exynos_OMX_VdecControl.c
+index 17e05cbc39229a4178736164333d56d9d4f18819..99b71ab5cffe432ff5a6418323dc2a0974e9f440 100644
+--- a/component/video/dec/Exynos_OMX_VdecControl.c
++++ b/component/video/dec/Exynos_OMX_VdecControl.c
+@@ -1916,9 +1916,13 @@ OMX_ERRORTYPE Exynos_OMX_VideoDecodeGetExtensionIndex(
+         goto EXIT;
+     }
+ 
+-#if 0 //def USE_STOREMETADATA
+-    if (Exynos_OSAL_Strcmp(cParameterName, EXYNOS_INDEX_PARAM_STORE_METADATA_BUFFER) == 0) {
++#ifdef USE_STOREMETADATA
++    if ((Exynos_OSAL_Strcmp(cParameterName, EXYNOS_INDEX_PARAM_STORE_METADATA_BUFFER) == 0) &&
++        (pExynosComponent->codecType == HW_VIDEO_DEC_CODEC) &&
++        (pExynosComponent->pExynosPort[INPUT_PORT_INDEX].portDefinition.format.video.eCompressionFormat == OMX_VIDEO_CodingAVC) &&
++        (pExynosComponent->pExynosPort[OUTPUT_PORT_INDEX].bDynamicDPBMode == OMX_TRUE)) {
+         *pIndexType = (OMX_INDEXTYPE) OMX_IndexParamStoreMetaDataBuffer;
++        ret = OMX_ErrorNone;
+         goto EXIT;
+     }
+ #endif

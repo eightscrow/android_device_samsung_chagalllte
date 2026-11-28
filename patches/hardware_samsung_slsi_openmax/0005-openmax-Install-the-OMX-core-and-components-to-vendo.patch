@@ -1,0 +1,289 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:11 +0000
+Subject: openmax: Install the OMX core and components to vendor
+
+The Exynos HAL libraries these modules link against install to vendor,
+and the vendor OMX service cannot load libraries from /system/lib. Move
+the core, OSAL, common and video component modules to vendor, look for
+the components in /vendor/lib/omx and name the media plugin headers that
+vendor modules do not get by default. The OSAL links liblog dynamically
+because liblog has no static vendor variant.
+---
+ component/common/Android.mk          |  2 ++
+ component/video/dec/Android.mk       |  1 +
+ component/video/dec/h264/Android.mk  |  1 +
+ component/video/dec/hevc/Android.mk  |  1 +
+ component/video/dec/mpeg2/Android.mk |  1 +
+ component/video/dec/mpeg4/Android.mk |  1 +
+ component/video/dec/vc1/Android.mk   |  1 +
+ component/video/dec/vp8/Android.mk   |  1 +
+ component/video/dec/vp9/Android.mk   |  1 +
+ component/video/enc/Android.mk       |  1 +
+ component/video/enc/h264/Android.mk  |  1 +
+ component/video/enc/hevc/Android.mk  |  1 +
+ component/video/enc/mpeg4/Android.mk |  1 +
+ component/video/enc/vp8/Android.mk   |  1 +
+ component/video/enc/vp9/Android.mk   |  1 +
+ core/Android.mk                      |  1 +
+ include/exynos/Exynos_OMX_Def.h      |  4 ++--
+ osal/Android.mk                      | 10 ++++++++--
+ 18 files changed, 27 insertions(+), 4 deletions(-)
+
+diff --git a/component/common/Android.mk b/component/common/Android.mk
+index d6045fded5a748c56b5a0bea2babf282afc793a6..86a00cba2027ab68e081c15a9753c98b58f8a357 100644
+--- a/component/common/Android.mk
++++ b/component/common/Android.mk
+@@ -8,6 +8,7 @@ LOCAL_SRC_FILES := \
+ 	Exynos_OMX_Baseport.c
+ 
+ LOCAL_MODULE := libExynosOMX_Basecomponent
++LOCAL_VENDOR_MODULE := true
+ 
+ LOCAL_CFLAGS := \
+     -Wno-enum-conversion \
+@@ -50,6 +51,7 @@ LOCAL_SRC_FILES := \
+ 
+ LOCAL_PRELINK_MODULE := false
+ LOCAL_MODULE := libExynosOMX_Resourcemanager
++LOCAL_VENDOR_MODULE := true
+ 
+ LOCAL_CFLAGS := \
+     -Wno-enum-conversion \
+diff --git a/component/video/dec/Android.mk b/component/video/dec/Android.mk
+index 1cb270867c7da70f7c84e796e8f97c18fe445605..b81e7d8ff1efbdda5ef58ea9672191ec1127498d 100644
+--- a/component/video/dec/Android.mk
++++ b/component/video/dec/Android.mk
+@@ -6,6 +6,7 @@ LOCAL_SRC_FILES := \
+ 	Exynos_OMX_Vdec.c
+ 
+ LOCAL_MODULE := libExynosOMX_Vdec
++LOCAL_VENDOR_MODULE := true
+ LOCAL_ARM_MODE := arm
+ LOCAL_MODULE_TAGS := optional
+ 
+diff --git a/component/video/dec/h264/Android.mk b/component/video/dec/h264/Android.mk
+index 94b26784120001184c73775eec57c9225e32a855..b4862b59550d860571cbf865d6109ce919ab67c2 100644
+--- a/component/video/dec/h264/Android.mk
++++ b/component/video/dec/h264/Android.mk
+@@ -9,6 +9,7 @@ LOCAL_SRC_FILES := \
+ 
+ LOCAL_PRELINK_MODULE := false
+ LOCAL_MODULE := libOMX.Exynos.AVC.Decoder
++LOCAL_VENDOR_MODULE := true
+ LOCAL_MODULE_RELATIVE_PATH := omx
+ 
+ LOCAL_CFLAGS := \
+diff --git a/component/video/dec/hevc/Android.mk b/component/video/dec/hevc/Android.mk
+index 7f5edccd8a67232e5803350180574291b43c5495..8edb2703520becc8052aab68f6e9a7bc5320116f 100644
+--- a/component/video/dec/hevc/Android.mk
++++ b/component/video/dec/hevc/Android.mk
+@@ -9,6 +9,7 @@ LOCAL_SRC_FILES := \
+ 
+ LOCAL_PRELINK_MODULE := false
+ LOCAL_MODULE := libOMX.Exynos.HEVC.Decoder
++LOCAL_VENDOR_MODULE := true
+ LOCAL_MODULE_RELATIVE_PATH := omx
+ 
+ LOCAL_CFLAGS := \
+diff --git a/component/video/dec/mpeg2/Android.mk b/component/video/dec/mpeg2/Android.mk
+index 448266653bdf4745a2465cbc68a693da0d436457..f0486ea3e6bbaead240fd4dbd895dfa0c7f2810b 100644
+--- a/component/video/dec/mpeg2/Android.mk
++++ b/component/video/dec/mpeg2/Android.mk
+@@ -9,6 +9,7 @@ LOCAL_SRC_FILES := \
+ 
+ LOCAL_PRELINK_MODULE := false
+ LOCAL_MODULE := libOMX.Exynos.MPEG2.Decoder
++LOCAL_VENDOR_MODULE := true
+ LOCAL_MODULE_RELATIVE_PATH := omx
+ 
+ LOCAL_CFLAGS := \
+diff --git a/component/video/dec/mpeg4/Android.mk b/component/video/dec/mpeg4/Android.mk
+index 9343a8f8747ef6a6ec4f668d0835bea9cf943c85..c78c215f99d82857c56c708908b6f09a07ee7c12 100644
+--- a/component/video/dec/mpeg4/Android.mk
++++ b/component/video/dec/mpeg4/Android.mk
+@@ -9,6 +9,7 @@ LOCAL_SRC_FILES := \
+ 
+ LOCAL_PRELINK_MODULE := false
+ LOCAL_MODULE := libOMX.Exynos.MPEG4.Decoder
++LOCAL_VENDOR_MODULE := true
+ LOCAL_MODULE_RELATIVE_PATH := omx
+ 
+ LOCAL_CFLAGS := \
+diff --git a/component/video/dec/vc1/Android.mk b/component/video/dec/vc1/Android.mk
+index bda9a4ddd67a65c80a178b07e6960680d254ce4d..6f1bfdc48ea2498f6cfdccca8969c8fd545b821a 100644
+--- a/component/video/dec/vc1/Android.mk
++++ b/component/video/dec/vc1/Android.mk
+@@ -9,6 +9,7 @@ LOCAL_SRC_FILES := \
+ 
+ LOCAL_PRELINK_MODULE := false
+ LOCAL_MODULE := libOMX.Exynos.WMV.Decoder
++LOCAL_VENDOR_MODULE := true
+ LOCAL_MODULE_RELATIVE_PATH := omx
+ 
+ LOCAL_CFLAGS := \
+diff --git a/component/video/dec/vp8/Android.mk b/component/video/dec/vp8/Android.mk
+index cadb37fe4581efe21a6b7d47833c3de852700b1a..65374169cd111476f61ded0a84a9fb82b954195b 100644
+--- a/component/video/dec/vp8/Android.mk
++++ b/component/video/dec/vp8/Android.mk
+@@ -9,6 +9,7 @@ LOCAL_SRC_FILES := \
+ 
+ LOCAL_PRELINK_MODULE := false
+ LOCAL_MODULE := libOMX.Exynos.VP8.Decoder
++LOCAL_VENDOR_MODULE := true
+ LOCAL_MODULE_RELATIVE_PATH := omx
+ 
+ LOCAL_CFLAGS := \
+diff --git a/component/video/dec/vp9/Android.mk b/component/video/dec/vp9/Android.mk
+index e844313d0ea401cc9b5a95fec92ef702df10f7f1..c8a363cd5150b8deb150300f93eaefe309f63643 100644
+--- a/component/video/dec/vp9/Android.mk
++++ b/component/video/dec/vp9/Android.mk
+@@ -9,6 +9,7 @@ LOCAL_SRC_FILES := \
+ 
+ LOCAL_PRELINK_MODULE := false
+ LOCAL_MODULE := libOMX.Exynos.VP9.Decoder
++LOCAL_VENDOR_MODULE := true
+ LOCAL_MODULE_RELATIVE_PATH := omx
+ 
+ LOCAL_CFLAGS := \
+diff --git a/component/video/enc/Android.mk b/component/video/enc/Android.mk
+index 19d4e04349cd5b47f72df083c0278174ccdeb27f..880c00db375df60c85a178822703fe3c337b4f1c 100644
+--- a/component/video/enc/Android.mk
++++ b/component/video/enc/Android.mk
+@@ -6,6 +6,7 @@ LOCAL_SRC_FILES := \
+ 	Exynos_OMX_Venc.c
+ 
+ LOCAL_MODULE := libExynosOMX_Venc
++LOCAL_VENDOR_MODULE := true
+ LOCAL_ARM_MODE := arm
+ LOCAL_MODULE_TAGS := optional
+ 
+diff --git a/component/video/enc/h264/Android.mk b/component/video/enc/h264/Android.mk
+index 2fc772bd6050a388b2756a2b9ac97366e175fdf6..1a263abefee31b2e5ec008f6c620285d06cbe372 100644
+--- a/component/video/enc/h264/Android.mk
++++ b/component/video/enc/h264/Android.mk
+@@ -9,6 +9,7 @@ LOCAL_SRC_FILES := \
+ 
+ LOCAL_PRELINK_MODULE := false
+ LOCAL_MODULE := libOMX.Exynos.AVC.Encoder
++LOCAL_VENDOR_MODULE := true
+ LOCAL_MODULE_RELATIVE_PATH := omx
+ 
+ LOCAL_CFLAGS := \
+diff --git a/component/video/enc/hevc/Android.mk b/component/video/enc/hevc/Android.mk
+index afc4e618e25ae78b368f6b156d9af69fafc18d8d..02bb59b89d39ebe7acb76fd5ec3a0458ac781bc0 100644
+--- a/component/video/enc/hevc/Android.mk
++++ b/component/video/enc/hevc/Android.mk
+@@ -9,6 +9,7 @@ LOCAL_SRC_FILES := \
+ 
+ LOCAL_PRELINK_MODULE := false
+ LOCAL_MODULE := libOMX.Exynos.HEVC.Encoder
++LOCAL_VENDOR_MODULE := true
+ LOCAL_MODULE_RELATIVE_PATH := omx
+ 
+ LOCAL_CFLAGS := \
+diff --git a/component/video/enc/mpeg4/Android.mk b/component/video/enc/mpeg4/Android.mk
+index ab2655860cfd81e5a4ce0f7add9b1844476c0329..66e8fb2694bb361c8586b0165f021d044457edd8 100644
+--- a/component/video/enc/mpeg4/Android.mk
++++ b/component/video/enc/mpeg4/Android.mk
+@@ -9,6 +9,7 @@ LOCAL_SRC_FILES := \
+ 
+ LOCAL_PRELINK_MODULE := false
+ LOCAL_MODULE := libOMX.Exynos.MPEG4.Encoder
++LOCAL_VENDOR_MODULE := true
+ LOCAL_MODULE_RELATIVE_PATH := omx
+ 
+ LOCAL_CFLAGS := \
+diff --git a/component/video/enc/vp8/Android.mk b/component/video/enc/vp8/Android.mk
+index 934033ceca95ddd47f2acbedc5ab445f5f47153e..68143e1439068db0ae73cb9603a5f3538002dfeb 100644
+--- a/component/video/enc/vp8/Android.mk
++++ b/component/video/enc/vp8/Android.mk
+@@ -9,6 +9,7 @@ LOCAL_SRC_FILES := \
+ 
+ LOCAL_PRELINK_MODULE := false
+ LOCAL_MODULE := libOMX.Exynos.VP8.Encoder
++LOCAL_VENDOR_MODULE := true
+ LOCAL_MODULE_RELATIVE_PATH := omx
+ 
+ LOCAL_CFLAGS := \
+diff --git a/component/video/enc/vp9/Android.mk b/component/video/enc/vp9/Android.mk
+index 95b1f97b6cef20737933724345c1ac7d5b01cd8b..a1b3a5fa0f0477483ce880a7660d992d7bd45be4 100644
+--- a/component/video/enc/vp9/Android.mk
++++ b/component/video/enc/vp9/Android.mk
+@@ -9,6 +9,7 @@ LOCAL_SRC_FILES := \
+ 
+ LOCAL_PRELINK_MODULE := false
+ LOCAL_MODULE := libOMX.Exynos.VP9.Encoder
++LOCAL_VENDOR_MODULE := true
+ LOCAL_MODULE_RELATIVE_PATH := omx
+ 
+ LOCAL_CFLAGS := \
+diff --git a/core/Android.mk b/core/Android.mk
+index 0f972f0ba8e2bf65b12fa1c1bc40d413fdd46080..68c7374fd85f16d717d0fa5844a918e46ee0828b 100644
+--- a/core/Android.mk
++++ b/core/Android.mk
+@@ -9,6 +9,7 @@ LOCAL_SRC_FILES := \
+ 
+ LOCAL_PRELINK_MODULE := false
+ LOCAL_MODULE := libExynosOMX_Core
++LOCAL_VENDOR_MODULE := true
+ 
+ LOCAL_CFLAGS := \
+     -Wno-enum-conversion \
+diff --git a/include/exynos/Exynos_OMX_Def.h b/include/exynos/Exynos_OMX_Def.h
+index 4720a1856510dca3d131639a66b2a0c1d1486219..8ebb5e1e643bc7e077a20922dcf81730ab8b6ca2 100644
+--- a/include/exynos/Exynos_OMX_Def.h
++++ b/include/exynos/Exynos_OMX_Def.h
+@@ -70,8 +70,8 @@
+ #define  IS_CUSTOM_COMPONENT(name) (((char)(name[((int)sizeof(PREFIX_COMPONENT_NAME))-1]) >= 0x61)? OMX_TRUE:OMX_FALSE)
+ 
+ #define IS_64BIT_OS                 (((sizeof(int) != sizeof(void *))? OMX_TRUE:OMX_FALSE))
+-#define EXYNOS_OMX_INSTALL_PATH     "/system/lib/omx/"
+-#define EXYNOS_OMX64_INSTALL_PATH   "/system/lib64/omx/"
++#define EXYNOS_OMX_INSTALL_PATH     "/vendor/lib/omx/"
++#define EXYNOS_OMX64_INSTALL_PATH   "/vendor/lib64/omx/"
+ 
+ typedef enum _EXYNOS_CODEC_TYPE
+ {
+diff --git a/osal/Android.mk b/osal/Android.mk
+index ddd64dc37b21811b0f1af4804896bb7ffdc7dfa9..7ccf07f439d24b7beb6384496ef1c828e40ba6dd 100644
+--- a/osal/Android.mk
++++ b/osal/Android.mk
+@@ -11,6 +11,8 @@ LOCAL_MODULE_TAGS := optional
+ 
+ LOCAL_PRELINK_MODULE := false
+ LOCAL_MODULE := libExynosOMX_SkypeHD_Enc
++LOCAL_VENDOR_MODULE := true
++LOCAL_HEADER_LIBRARIES += media_plugin_headers
+ 
+ LOCAL_CFLAGS := \
+     -Wno-enum-conversion \
+@@ -57,6 +59,8 @@ LOCAL_MODULE_TAGS := optional
+ 
+ LOCAL_PRELINK_MODULE := false
+ LOCAL_MODULE := libExynosOMX_SkypeHD_Dec
++LOCAL_VENDOR_MODULE := true
++LOCAL_HEADER_LIBRARIES += media_plugin_headers
+ 
+ LOCAL_CFLAGS := -DUSE_SKYPE_HD
+ LOCAL_CFLAGS += -DBUILD_DEC
+@@ -109,6 +113,8 @@ LOCAL_SRC_FILES := \
+ 
+ LOCAL_PRELINK_MODULE := false
+ LOCAL_MODULE := libExynosOMX_OSAL
++LOCAL_VENDOR_MODULE := true
++LOCAL_HEADER_LIBRARIES += media_plugin_headers
+ 
+ LOCAL_CFLAGS := \
+     -Wno-enum-conversion \
+@@ -168,8 +174,8 @@ ifeq ($(TARGET_BOARD_PLATFORM),exynos4)
+ LOCAL_CFLAGS += -DUSE_MFC5X_ALIGNMENT
+ endif
+ 
+-LOCAL_SHARED_LIBRARIES := libion libhardware libnativewindow libui
+-LOCAL_STATIC_LIBRARIES := liblog libcutils libExynosVideoApi
++LOCAL_SHARED_LIBRARIES := libion libhardware libnativewindow libui liblog
++LOCAL_STATIC_LIBRARIES := libcutils libExynosVideoApi
+ 
+ LOCAL_C_INCLUDES := \
+ 	$(EXYNOS_OMX_TOP)/core \

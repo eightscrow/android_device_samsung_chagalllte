@@ -1,0 +1,56 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:07 +0000
+Subject: exynos_omx: Report one AVC profile entry per profile
+
+ACodec reads at most 32 profile/level entries; with one entry per level,
+High was listed only at its lowest levels.
+---
+ component/video/dec/h264/Exynos_OMX_H264dec.c | 6 +++---
+ component/video/enc/h264/Exynos_OMX_H264enc.c | 6 +++---
+ 2 files changed, 6 insertions(+), 6 deletions(-)
+
+diff --git a/component/video/dec/h264/Exynos_OMX_H264dec.c b/component/video/dec/h264/Exynos_OMX_H264dec.c
+index c8d42e65ee9dddc620221d3497c317a4e06f3814..12a33d6d229042abb07ea2d854cd7f3e2c944657 100644
+--- a/component/video/dec/h264/Exynos_OMX_H264dec.c
++++ b/component/video/dec/h264/Exynos_OMX_H264dec.c
+@@ -168,14 +168,14 @@ static OMX_ERRORTYPE GetIndexToProfileLevel(
+         goto EXIT;
+     }
+ 
+-    nMaxIndex = pH264Dec->hMFCH264Handle.nProfileCnt * nLevelCnt;
++    nMaxIndex = pH264Dec->hMFCH264Handle.nProfileCnt;
+     if (nMaxIndex <= pProfileLevelType->nProfileIndex) {
+         ret = OMX_ErrorNoMore;
+         goto EXIT;
+     }
+ 
+-    pProfileLevelType->eProfile = pH264Dec->hMFCH264Handle.profiles[pProfileLevelType->nProfileIndex / nLevelCnt];
+-    pProfileLevelType->eLevel = 0x1 << (pProfileLevelType->nProfileIndex % nLevelCnt);
++    pProfileLevelType->eProfile = pH264Dec->hMFCH264Handle.profiles[pProfileLevelType->nProfileIndex];
++    pProfileLevelType->eLevel = pH264Dec->hMFCH264Handle.maxLevel;
+ 
+     Exynos_OSAL_Log(EXYNOS_LOG_TRACE, "%s : supported profile(%x), level(%x)", __FUNCTION__, pProfileLevelType->eProfile, pProfileLevelType->eLevel);
+ 
+diff --git a/component/video/enc/h264/Exynos_OMX_H264enc.c b/component/video/enc/h264/Exynos_OMX_H264enc.c
+index 54ae2d3c717657a0ab304b0c51b66c89f34c6ebc..ea83a6be4aa19121fc846155bb74fdad2ef6ba16 100644
+--- a/component/video/enc/h264/Exynos_OMX_H264enc.c
++++ b/component/video/enc/h264/Exynos_OMX_H264enc.c
+@@ -167,14 +167,14 @@ static OMX_ERRORTYPE GetIndexToProfileLevel(
+         goto EXIT;
+     }
+ 
+-    nMaxIndex = pH264Enc->hMFCH264Handle.nProfileCnt * nLevelCnt;
++    nMaxIndex = pH264Enc->hMFCH264Handle.nProfileCnt;
+     if (nMaxIndex <= pProfileLevelType->nProfileIndex) {
+         ret = OMX_ErrorNoMore;
+         goto EXIT;
+     }
+ 
+-    pProfileLevelType->eProfile = pH264Enc->hMFCH264Handle.profiles[pProfileLevelType->nProfileIndex / nLevelCnt];
+-    pProfileLevelType->eLevel = 0x1 << (pProfileLevelType->nProfileIndex % nLevelCnt);
++    pProfileLevelType->eProfile = pH264Enc->hMFCH264Handle.profiles[pProfileLevelType->nProfileIndex];
++    pProfileLevelType->eLevel = pH264Enc->hMFCH264Handle.maxLevel;
+ 
+     Exynos_OSAL_Log(EXYNOS_LOG_TRACE, "%s : supported profile(%x), level(%x)", __FUNCTION__, pProfileLevelType->eProfile, pProfileLevelType->eLevel);
+ 
