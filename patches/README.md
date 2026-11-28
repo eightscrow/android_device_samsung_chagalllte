@@ -5,9 +5,11 @@ Apply from the Android source root after syncing these revisions:
 | Project | Source | Revision |
 | --- | --- | --- |
 | art | LineageOS/android_art | 747707d6ce1c145f2249f120c692e0aeb2b8a257 |
+| bootable/deprecated-ota | LineageOS/android_bootable_deprecated-ota | a60893a68b92701ff76b366c44910915c5f1fed4 |
 
 ```sh
 git -C art am ../device/samsung/chagalllte/patches/art/0001-art-Conditionally-remove-version-check-for-memfd_cre.patch
+git -C bootable/deprecated-ota am ../../device/samsung/chagalllte/patches/bootable_deprecated-ota/0001-updater-Emulate-MADV_WIPEONFORK-where-the-kernel-lac.patch
 ```
 
 Do not reapply patches already present in the source tree.
