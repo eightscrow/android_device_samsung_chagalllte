@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 eightscrow
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- The radio HAL is 1.4; telephony applies 2G protection as the preferred network type. -->
+    <bool name="config_show_2g_protection_on_legacy_radio">true</bool>
+</resources>
