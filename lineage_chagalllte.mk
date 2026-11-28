@@ -15,6 +15,8 @@
 # limitations under the License.
 #
 
+include device/samsung/chagalllte/revived/revived.mk
+
 # Inherit from those products. Most specific first.
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 
