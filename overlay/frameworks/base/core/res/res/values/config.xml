@@ -2,6 +2,7 @@
 <!--
 /*
 ** Copyright 2011, The Android Open Source Project
+** Modified for chagalllte.
 **
 ** Licensed under the Apache License, Version 2.0 (the "License");
 ** you may not use this file except in compliance with the License.
@@ -34,4 +35,7 @@
 
     <!-- Is the device capable of hot swapping an UICC Card -->
     <bool name="config_hotswapCapable">true</bool>
+
+    <!-- A scaled wallpaper layer cannot be composed by the HWC -->
+    <item name="config_wallpaperMaxScale" format="float" type="dimen">1.0</item>
 </resources>
