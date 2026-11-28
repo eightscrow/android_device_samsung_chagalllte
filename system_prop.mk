@@ -41,6 +41,10 @@ PRODUCT_SYSTEM_PROPERTIES += \
 PRODUCT_SYSTEM_PROPERTIES += \
     ro.sys.shell.edge_extension=false
 
+# Launcher
+PRODUCT_SYSTEM_PROPERTIES += \
+    ro.sys.launcher.simple_home_animation=true
+
 # System server statistics
 PRODUCT_SYSTEM_PROPERTIES += \
     debug.sys.looper_stats_enabled=false \
