@@ -1,0 +1,73 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:33 +0000
+Subject: libprocessgroup: Apply the v1 controller owner and mode after
+ mounting
+
+The mount hides the owner and mode set on the mount point. When the
+process group hierarchy is a v1 mount, its groups are then owned by
+root and system_server can neither create nor remove them.
+---
+ libprocessgroup/setup/cgroup_map_write.cpp | 42 ++++++++++++++++++++++
+ 1 file changed, 42 insertions(+)
+
+diff --git a/libprocessgroup/setup/cgroup_map_write.cpp b/libprocessgroup/setup/cgroup_map_write.cpp
+index 0b26e9568e9d2cb6d94ae2287592069cf79ef95d..672c87af9164e7279ee6cf95d320565718c6de77 100644
+--- a/libprocessgroup/setup/cgroup_map_write.cpp
++++ b/libprocessgroup/setup/cgroup_map_write.cpp
+@@ -179,6 +179,42 @@ static bool ActivateV2CgroupController(const CgroupDescriptor& descriptor) {
+     return ::ActivateControllers(controller->path(), {{controller->name(), descriptor}});
+ }
+ 
++// Applies the descriptor's owner and mode to the root of a mounted hierarchy only. The control
++// files keep their kernel defaults, so release_agent stays writable by root alone.
++static bool ChangeMountRootModeAndOwner(const CgroupDescriptor& descriptor) {
++    const char* path = descriptor.controller()->path();
++
++    if (!descriptor.uid().empty()) {
++        passwd* uid_pwd = getpwnam(descriptor.uid().c_str());
++        if (!uid_pwd) {
++            PLOG(ERROR) << "Unable to decode UID for '" << descriptor.uid() << "'";
++            return false;
++        }
++
++        gid_t gr_gid = -1;
++        if (!descriptor.gid().empty()) {
++            group* gid_pwd = getgrnam(descriptor.gid().c_str());
++            if (!gid_pwd) {
++                PLOG(ERROR) << "Unable to decode GID for '" << descriptor.gid() << "'";
++                return false;
++            }
++            gr_gid = gid_pwd->gr_gid;
++        }
++
++        if (lchown(path, uid_pwd->pw_uid, gr_gid) < 0) {
++            PLOG(ERROR) << "lchown() failed for " << path;
++            return false;
++        }
++    }
++
++    if (descriptor.mode() != 0 && chmod(path, descriptor.mode()) < 0) {
++        PLOG(ERROR) << "chmod() failed for " << path;
++        return false;
++    }
++
++    return true;
++}
++
+ static bool MountV1CgroupController(const CgroupDescriptor& descriptor) {
+     const CgroupController* controller = descriptor.controller();
+ 
+@@ -208,6 +244,12 @@ static bool MountV1CgroupController(const CgroupDescriptor& descriptor) {
+         PLOG(ERROR) << "Failed to mount controller " << controller->name();
+         return false;
+     }
++
++    // The mount hides the owner and mode given to the mount point above. A v1 mount can hold
++    // the process group hierarchy, whose uid_<uid>/pid_<pid> groups copy the root's owner.
++    if (!ChangeMountRootModeAndOwner(descriptor)) {
++        LOG(ERROR) << "Failed to set the owner and mode of " << controller->path();
++    }
+     return true;
+ }
+ 

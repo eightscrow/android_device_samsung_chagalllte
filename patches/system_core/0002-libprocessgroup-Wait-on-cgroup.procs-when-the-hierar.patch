@@ -1,0 +1,184 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:34 +0000
+Subject: libprocessgroup: Wait on cgroup.procs when the hierarchy is cgroup v1
+
+A v1 hierarchy has no cgroup.events, so KillProcessGroup returns after
+one signal and never removes the group. Re-read cgroup.procs with a
+short backoff, re-signalling, until it is empty, then remove it.
+---
+ libprocessgroup/processgroup.cpp | 86 ++++++++++++++++++++++++++++----
+ 1 file changed, 77 insertions(+), 9 deletions(-)
+
+diff --git a/libprocessgroup/processgroup.cpp b/libprocessgroup/processgroup.cpp
+index 7648c21095bd16241db6acf0cc7861432bdfeac5..37011676acfe63fb0397531e749a342139e5f5f9 100644
+--- a/libprocessgroup/processgroup.cpp
++++ b/libprocessgroup/processgroup.cpp
+@@ -22,14 +22,17 @@
+ #include <errno.h>
+ #include <fcntl.h>
+ #include <inttypes.h>
++#include <linux/magic.h>
+ #include <poll.h>
+ #include <signal.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <sys/stat.h>
+ #include <sys/types.h>
++#include <sys/vfs.h>
+ #include <unistd.h>
+ 
++#include <atomic>
+ #include <chrono>
+ #include <cstdint>
+ #include <cstring>
+@@ -94,6 +97,33 @@ static bool CgroupKillAvailable() {
+     return cgroup_kill_available;
+ }
+ 
++// Kernels without cgroup v2 can keep the process group hierarchy on a cgroup v1 file system:
++// a v1 controller mount, or a v1 hierarchy that a backport mounts under the cgroup2 name. It
++// has cgroup.procs but no cgroup.events, cgroup.kill or cgroup.freeze.
++static bool ProcessGroupsUseCgroupV1() {
++    enum { UNKNOWN, V1, OTHER };
++    static std::atomic<int> state = UNKNOWN;
++
++    if (const int s = state.load(); s != UNKNOWN) return s == V1;
++
++    std::string root;
++    struct statfs fs;
++    if (!CgroupGetControllerPath(CGROUPV2_HIERARCHY_NAME, &root) ||
++        statfs(root.c_str(), &fs) == -1) {
++        return false;
++    }
++
++    // Do not cache the answer before the hierarchy is mounted.
++    if (fs.f_type == CGROUP_SUPER_MAGIC) {
++        if (state.exchange(V1) == UNKNOWN) {
++            LOG(INFO) << root << " is a cgroup v1 hierarchy, polling cgroup.procs to kill groups";
++        }
++    } else if (fs.f_type == CGROUP2_SUPER_MAGIC) {
++        state = OTHER;
++    }
++    return fs.f_type == CGROUP_SUPER_MAGIC;
++}
++
+ static bool CgroupGetMemcgAppsPath(std::string* path) {
+     CgroupControllerWrapper controller = CgroupMap::GetInstance().FindController("memory");
+ 
+@@ -298,7 +328,7 @@ static bool RemoveEmptyUidCgroups(const std::string& uid_path) {
+             if (rmdir(path.c_str()) == -1) {
+                 if (errno != EBUSY) {
+                     PLOG(WARNING) << "Failed to remove " << path << " " << errno;
+-                } else {
++                } else if (!ProcessGroupsUseCgroupV1()) {
+                     UnfreezeProcess(path);
+                 }
+                 empty = false;
+@@ -561,6 +591,17 @@ static populated_status cgroupIsPopulated(int events_fd) {
+         populated_status::populated : populated_status::not_populated;
+ }
+ 
++// cgroup v1 has no cgroup.events: a cgroup is populated while cgroup.procs lists a process.
++static populated_status cgroupV1IsPopulated(const std::string& procs_file) {
++    std::string procs;
++    if (!android::base::ReadFileToString(procs_file, &procs)) {
++        PLOG(ERROR) << "Could not read " << procs_file;
++        return populated_status::error;
++    }
++
++    return procs.empty() ? populated_status::not_populated : populated_status::populated;
++}
++
+ // The default timeout of 2200ms comes from the default number of retries in a previous
+ // implementation of this function. The default retry value was 40 for killing and 400 for cgroup
+ // removal with 5ms sleeps between each retry.
+@@ -589,18 +630,30 @@ int KillProcessGroup(
+     const std::string cgroup_v2_path =
+             ConvertUidPidToPath(hierarchy_root_path.c_str(), uid, initialPid, true);
+ 
++    const bool cgroup_v1 = ProcessGroupsUseCgroupV1();
++    const std::string procsfile = cgroup_v2_path + '/' + PROCESSGROUP_CGROUP_PROCS_FILE;
+     const std::string eventsfile = cgroup_v2_path + '/' + PROCESSGROUP_CGROUP_EVENTS_FILE;
+-    android::base::unique_fd events_fd(open(eventsfile.c_str(), O_RDONLY));
+-    if (events_fd.get() == -1) {
+-        PLOG(WARNING) << "Error opening " << eventsfile << " for KillProcessGroup";
+-        return -1;
++    android::base::unique_fd events_fd;
++    if (!cgroup_v1) {
++        events_fd.reset(open(eventsfile.c_str(), O_RDONLY));
++        if (events_fd.get() == -1) {
++            PLOG(WARNING) << "Error opening " << eventsfile << " for KillProcessGroup";
++            return -1;
++        }
+     }
+ 
++    auto isPopulated = [&]() {
++        return cgroup_v1 ? cgroupV1IsPopulated(procsfile) : cgroupIsPopulated(events_fd.get());
++    };
++
+     struct pollfd fds = {
+         .fd = events_fd,
+         .events = POLLPRI,
+     };
+ 
++    // cgroup v1 cannot be polled, so re-read cgroup.procs with a growing delay instead.
++    std::chrono::milliseconds v1_delay = 1ms;
++
+     const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+ 
+     // The primary reason to loop here is to capture any new forks or migrations that could occur
+@@ -613,18 +666,25 @@ int KillProcessGroup(
+     int ret;
+     do {
+         populated_status populated;
+-        while ((populated = cgroupIsPopulated(events_fd.get())) == populated_status::populated &&
++        while ((populated = isPopulated()) == populated_status::populated &&
+                std::chrono::steady_clock::now() < until) {
+ 
+             sendSignalToProcessGroup(uid, initialPid, signal);
+             if (once) {
+-                populated = cgroupIsPopulated(events_fd.get());
++                populated = isPopulated();
+                 break;
+             }
+ 
+             const std::chrono::steady_clock::time_point poll_start =
+                     std::chrono::steady_clock::now();
+ 
++            if (cgroup_v1) {
++                if (poll_start < until)
++                    std::this_thread::sleep_for(std::min(v1_delay, toMillisec(until - poll_start)));
++                v1_delay = std::min(v1_delay * 2, 16ms);
++                continue;
++            }
++
+             if (poll_start < until)
+                 ret = TEMP_FAILURE_RETRY(poll(&fds, 1, toMillisec(until - poll_start).count()));
+ 
+@@ -653,7 +713,7 @@ int KillProcessGroup(
+                          << " after " << kill_duration.count() << " ms";
+         }
+ 
+-        if (reclaimMemory) {
++        if (reclaimMemory && !cgroup_v1) {
+             LOG(INFO) << "Reclaiming from " << cgroup_v2_path;
+             CompactMemcgAction reclaim(CompactMemcgAction::FULL, hierarchy_root_path);
+             reclaim.ExecuteForProcess(uid, initialPid);
+@@ -674,7 +734,15 @@ int KillProcessGroup(
+         }
+ 
+         if (once) break;
+-        if (std::chrono::steady_clock::now() >= until) break;
++        const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
++        if (now >= until) break;
++
++        if (cgroup_v1 && ret && errno == EBUSY) {
++            // Nothing wakes us up on cgroup v1, so do not spin on rmdir until the deadline.
++            const int saved_errno = errno;
++            std::this_thread::sleep_for(std::min(5ms, toMillisec(until - now)));
++            errno = saved_errno;
++        }
+     } while (ret && errno == EBUSY);
+ 
+     return ret;
