@@ -3,3 +3,8 @@ allow rild radio_core_data_file:file create_file_perms;
 
 # Look up the APN database alias before the bind is installed
 allow rild radio_apn_mount_file:dir { getattr search };
+
+# persist.sys.omc_path, persist.sys.ut, sys.deviceOffReq
+get_prop(rild, system_prop)
+# ro.config.combined_signal
+get_prop(rild, config_prop)

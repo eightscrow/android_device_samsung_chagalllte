@@ -1,0 +1,6 @@
+# Samsung RIL settings; nothing sets them on LineageOS
+persist.omc.                 u:object_r:vendor_radio_prop:s0
+ro.carrierid.param.offset    u:object_r:vendor_radio_prop:s0 exact string
+ro.debug_level               u:object_r:vendor_radio_prop:s0 exact string
+ro.factory.factory_binary    u:object_r:vendor_radio_prop:s0 exact string
+ro.warranty_bit              u:object_r:vendor_radio_prop:s0 exact string
