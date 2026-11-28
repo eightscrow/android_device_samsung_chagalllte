@@ -5,7 +5,7 @@
 # gps.cer and gpsd with the week rollover fix, pinned from
 # exynos5420/android_vendor_samsung_chagalllte 3aaa296
 bin/gps.cer:system/bin/gps.cer|34db254b4d20a2d56dd3d130f6d4635aa4dd6ec1
-bin/gpsd:vendor/bin/gpsd|95039c455ef77db4a94d7e43ba9849c41e27adad
+bin/gpsd:vendor/bin/gpsd|95039c455ef77db4a94d7e43ba9849c41e27adad|2d0fb77e5c3977d254b325b3983d9377776982c1
 etc/floating_feature.xml:vendor/etc/floating_feature.xml
 lib/hw/gps.default.so:vendor/lib/hw/gps.universal5420.so
 lib/libfloatingfeature.so:vendor/lib/libfloatingfeature.so
@@ -102,7 +102,7 @@ vendor/etc/nxp/mVoIPWebEx/Tx_ControlParams_WIDEBAND_WIRED_HEADSET.txt
 bin/cbd:vendor/bin/cbd|18702d167b658d9d5c02eb7590efccedbd35063e
 etc/plmn_delta.bin:vendor/etc/plmn_delta.bin
 etc/plmn_se13.bin:vendor/etc/plmn_se13.bin
-lib/libsec-ril.so:vendor/lib/libsec-ril.so
+lib/libsec-ril.so:vendor/lib/libsec-ril.so|67ba08a9d52d3e20db926a58d0c2ec8f8b848efe|adfcf3329a74bf91081b0a0f445e6599a8fd63b8
 lib/libprotobuf-cpp-full.so:vendor/lib/libprotobuf-cpp-haxx.so
 
 # Sensors
