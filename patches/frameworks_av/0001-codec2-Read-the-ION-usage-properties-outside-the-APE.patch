@@ -1,0 +1,46 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:25 +0000
+Subject: codec2: Read the ION usage properties outside the APEX too
+
+Clients allocate their input blocks with the platform store of their own
+process, which ignores ro.com.android.media.swcodec.ion.* and always
+asks for every ION heap. The defaults are unchanged.
+---
+ media/codec2/vndk/C2Store.cpp | 8 --------
+ 1 file changed, 8 deletions(-)
+
+diff --git a/media/codec2/vndk/C2Store.cpp b/media/codec2/vndk/C2Store.cpp
+index bd4b9356bfbcf7e3b05d5710eb9205defbffa262..b269025e2e749cb1b57b7b83ca9c88b10cc69333 100644
+--- a/media/codec2/vndk/C2Store.cpp
++++ b/media/codec2/vndk/C2Store.cpp
+@@ -47,9 +47,7 @@
+ #include <memory>
+ #include <mutex>
+ 
+-#ifdef __ANDROID_APEX__
+ #include <android-base/properties.h>
+-#endif
+ 
+ namespace android {
+ 
+@@ -1041,7 +1039,6 @@ private:
+ 
+             struct Setter {
+                 static C2R setIonUsage(bool /* mayBlock */, C2P<C2StoreIonUsageInfo> &me) {
+-#ifdef __ANDROID_APEX__
+                     static int32_t defaultHeapMask = [] {
+                         int32_t heapmask = base::GetIntProperty(
+                                 "ro.com.android.media.swcodec.ion.heapmask", int32_t(0xFFFFFFFF));
+@@ -1063,11 +1060,6 @@ private:
+                     me.set().heapMask = defaultHeapMask;
+                     me.set().allocFlags = defaultFlags;
+                     me.set().minAlignment = defaultAlign;
+-#else
+-                    me.set().heapMask = ~0;
+-                    me.set().allocFlags = 0;
+-                    me.set().minAlignment = 0;
+-#endif
+                     return C2R::Ok();
+                 };
+ 
