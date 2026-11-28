@@ -36,3 +36,7 @@ PRODUCT_PROPERTY_OVERRIDES += \
 # SurfaceFlinger
 PRODUCT_SYSTEM_PROPERTIES += \
     persist.sys.enable_sf_hwc_backpressure=false
+
+# WindowManager Shell
+PRODUCT_SYSTEM_PROPERTIES += \
+    ro.sys.shell.edge_extension=false
