@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 eightscrow
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- No VoLTE: calls fall back to 2G or 3G. -->
+    <string name="enable_2g_summary_legacy_radio">Avoids less secure 2G networks. With protection on, calls may fail, including emergency calls. Turn it on if you don\'t need calls.</string>
+</resources>
