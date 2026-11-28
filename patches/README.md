@@ -7,11 +7,13 @@ Apply from the Android source root after syncing these revisions:
 | art | LineageOS/android_art | 747707d6ce1c145f2249f120c692e0aeb2b8a257 |
 | bootable/deprecated-ota | LineageOS/android_bootable_deprecated-ota | a60893a68b92701ff76b366c44910915c5f1fed4 |
 | build/make | LineageOS/android_build | 90d006387398ae6899145e6531a304500cfa0f70 |
+| build/soong | LineageOS/android_build_soong | 9e72ec23b268f6f32465968f541fe71495307a10 |
 
 ```sh
 git -C art apply ../device/samsung/chagalllte/patches/art/0001-art-Conditionally-remove-version-check-for-memfd_cre.patch
 git -C bootable/deprecated-ota apply ../../device/samsung/chagalllte/patches/bootable_deprecated-ota/0001-updater-Emulate-MADV_WIPEONFORK-where-the-kernel-lac.patch
 git -C build/make apply ../../device/samsung/chagalllte/patches/build_make/0001-build-Squash-of-allowing-a-device-to-generically-def.patch
+git -C build/soong apply ../../device/samsung/chagalllte/patches/build_soong/0001-gen_build_prop-Let-devices-set-the-displayed-build-n.patch
 ```
 
 Do not reapply patches already present in the source tree.
