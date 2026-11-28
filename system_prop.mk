@@ -31,3 +31,7 @@ PRODUCT_PROPERTY_OVERRIDES += \
     vendor.rild.libpath=/vendor/lib/libsec-ril.so \
     ro.telephony.default_network=9 \
     ro.telephony.mms_data_profile=5
+
+# SurfaceFlinger
+PRODUCT_SYSTEM_PROPERTIES += \
+    persist.sys.enable_sf_hwc_backpressure=false
