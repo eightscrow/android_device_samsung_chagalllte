@@ -40,4 +40,7 @@
 
     <!-- Smaller task snapshots keep system_server allocations within the 32-bit address space -->
     <item name="config_highResTaskSnapshotScale" format="float" type="dimen">0.6</item>
+
+    <!-- Back navigation resumes a stopped activity: give it the LAUNCH boost -->
+    <bool name="config_launchPowerModeOnResume">true</bool>
 </resources>
