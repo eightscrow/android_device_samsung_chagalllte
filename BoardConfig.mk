@@ -28,6 +28,15 @@ TARGET_OTA_ASSERT_DEVICE := chagalllte
 
 # Kernel
 TARGET_KERNEL_CONFIG := lineageos_chagalllte_defconfig
+# Kernel version string: the builder name, a fixed host name and build
+# number, and the commit time of the kernel source. The build system does
+# not pass KBUILD_BUILD_USER from the environment to the kernel build.
+TARGET_KERNEL_ADDITIONAL_FLAGS += KBUILD_BUILD_USER=$(BUILD_USERNAME)
+KERNEL_SOURCE_EPOCH := $(shell git -C $(TARGET_KERNEL_SOURCE) log -1 --format=%ct HEAD)
+TARGET_KERNEL_ADDITIONAL_FLAGS += \
+    KBUILD_BUILD_HOST=revive \
+    KBUILD_BUILD_VERSION=1 \
+    KBUILD_BUILD_TIMESTAMP="$(shell LC_ALL=C date -u -d @$(KERNEL_SOURCE_EPOCH) '+%a %b %-d %H:%M:%S UTC %Y')"
 
 # HIDL
 DEVICE_MANIFEST_FILE += $(LOCAL_PATH)/manifest.xml
