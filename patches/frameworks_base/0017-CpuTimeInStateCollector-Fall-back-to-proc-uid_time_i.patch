@@ -1,0 +1,291 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:42 +0000
+Subject: CpuTimeInStateCollector: Fall back to /proc/uid_time_in_state
+
+Without eBPF time-in-state tracking the collector reports no CPU time,
+so no app is charged for CPU power. Read the per-UID times from
+/proc/uid_time_in_state instead where the kernel provides it, mapping
+its columns to the scaling steps by frequency and summing the device
+totals from the UID increments so that they do not drop when a UID is
+removed.
+---
+ .../server/power/stats/BatteryStatsImpl.java  |   2 +-
+ .../power/stats/CpuTimeInStateCollector.java  | 210 +++++++++++++++++-
+ 2 files changed, 210 insertions(+), 2 deletions(-)
+
+diff --git a/services/core/java/com/android/server/power/stats/BatteryStatsImpl.java b/services/core/java/com/android/server/power/stats/BatteryStatsImpl.java
+index 73e4d7c3916fbd767a96951abd6fdba3540fdabd..00c4f91ef40899bcd5d7e953fd3fde00b71b02e7 100644
+--- a/services/core/java/com/android/server/power/stats/BatteryStatsImpl.java
++++ b/services/core/java/com/android/server/power/stats/BatteryStatsImpl.java
+@@ -1963,7 +1963,7 @@ public class BatteryStatsImpl extends BatteryStats {
+ 
+         @Override
+         public CpuTimeInStateCollector.KernelCpuStatsReader getKernelCpuStatsReader() {
+-            return new CpuTimeInStateCollector.KernelCpuStatsReader();
++            return new CpuTimeInStateCollector.KernelCpuStatsReader(mCpuScalingPolicies);
+         }
+ 
+         @Override
+diff --git a/services/core/java/com/android/server/power/stats/CpuTimeInStateCollector.java b/services/core/java/com/android/server/power/stats/CpuTimeInStateCollector.java
+index 025588f11b613e61fdcecf3129e6929c923c1bb7..55b56c908f78d37f00cc19648d2f42c684b78364 100644
+--- a/services/core/java/com/android/server/power/stats/CpuTimeInStateCollector.java
++++ b/services/core/java/com/android/server/power/stats/CpuTimeInStateCollector.java
+@@ -1,5 +1,6 @@
+ /*
+  * Copyright (C) 2023 The Android Open Source Project
++ * Modifications copyright (C) 2026 eightscrow
+  *
+  * Licensed under the Apache License, Version 2.0 (the "License");
+  * you may not use this file except in compliance with the License.
+@@ -20,6 +21,7 @@ import android.hardware.power.stats.EnergyConsumerType;
+ import android.os.BatteryConsumer;
+ import android.os.Handler;
+ import android.os.PersistableBundle;
++import android.os.SystemClock;
+ import android.util.Slog;
+ import android.util.SparseArray;
+ 
+@@ -28,11 +30,15 @@ import com.android.internal.annotations.VisibleForNative;
+ import com.android.internal.annotations.VisibleForTesting;
+ import com.android.internal.os.Clock;
+ import com.android.internal.os.CpuScalingPolicies;
++import com.android.internal.os.KernelCpuProcStringReader;
++import com.android.internal.os.KernelCpuProcStringReader.ProcFileIterator;
+ import com.android.internal.os.PowerProfile;
+ import com.android.internal.os.PowerStats;
+ import com.android.server.power.stats.format.CpuPowerStatsLayout;
+ 
++import java.io.File;
+ import java.io.PrintWriter;
++import java.nio.CharBuffer;
+ import java.util.Arrays;
+ import java.util.Locale;
+ 
+@@ -406,23 +412,225 @@ public class CpuTimeInStateCollector extends CpuPowerStatsCollector {
+     protected void onUidRemoved(int uid) {
+         super.onUidRemoved(uid);
+         mUidStats.remove(uid);
++        if (mKernelCpuStatsReader != null) {
++            mKernelCpuStatsReader.onUidRemoved(uid);
++        }
+     }
+ 
+     /**
+      * Native class that retrieves CPU stats from the kernel.
++     * <p>
++     * Kernels without eBPF time-in-state tracking are read from /proc/uid_time_in_state
++     * instead, whose frequency columns are matched to scaling steps by frequency.
+      */
+     public static class KernelCpuStatsReader {
++        private static final String UID_TIME_IN_STATE_PROC_FILE = "/proc/uid_time_in_state";
++        // /proc/uid_time_in_state reports times in USER_HZ clock ticks.
++        private static final long PROC_TIME_UNIT_MS = 10;
++
++        private final CpuScalingPolicies mCpuScalingPolicies;
++        private boolean mUseProcFile;
++        private KernelCpuProcStringReader mProcReader;
++        private String mProcHeader;
++        // Scaling step of each frequency column of the proc file.
++        private int[] mScalingStepByProcColumn;
++        private long[] mProcLine;
++        // Sum of the UID increments by scaling step; it does not drop when a UID is removed.
++        private long[] mTotalTimeByStepMs;
++        // Last proc row of each UID, by scaling step.
++        private SparseArray<long[]> mUidRowTimeByStepMs = new SparseArray<>();
++        // Time by power bracket reported to the collector for each UID.
++        private final SparseArray<long[]> mUidReportedTimeByBracketMs = new SparseArray<>();
++
++        public KernelCpuStatsReader(CpuScalingPolicies cpuScalingPolicies) {
++            mCpuScalingPolicies = cpuScalingPolicies;
++        }
++
+         protected boolean isSupportedFeature() {
+-            return nativeIsSupportedFeature();
++            if (nativeIsSupportedFeature()) {
++                return true;
++            }
++            mUseProcFile = readProcRows() != null;
++            return mUseProcFile;
+         }
+ 
+         protected long readCpuStats(KernelCpuStatsCallback callback,
+                 int[] scalingStepToPowerBracketMap, long lastUpdateTimestampNanos,
+                 long[] outCpuTimeByScalingStep, long[] tempForUidStats) {
++            if (mUseProcFile) {
++                return readCpuStatsFromProcFile(callback, scalingStepToPowerBracketMap,
++                        lastUpdateTimestampNanos, outCpuTimeByScalingStep, tempForUidStats);
++            }
+             return nativeReadCpuStats(callback, scalingStepToPowerBracketMap,
+                     lastUpdateTimestampNanos, outCpuTimeByScalingStep, tempForUidStats);
+         }
+ 
++        /**
++         * Forgets the time reported for the UID, whose baseline the collector has dropped.
++         */
++        protected void onUidRemoved(int uid) {
++            mUidReportedTimeByBracketMs.remove(uid);
++        }
++
++        private long readCpuStatsFromProcFile(KernelCpuStatsCallback callback,
++                int[] scalingStepToPowerBracketMap, long lastUpdateTimestampNanos,
++                long[] outCpuTimeByScalingStep, long[] tempForUidStats) {
++            SparseArray<long[]> rows = readProcRows();
++            if (rows == null) {
++                // Leave the totals and baselines as they are and retry on the next read.
++                System.arraycopy(mTotalTimeByStepMs, 0, outCpuTimeByScalingStep, 0,
++                        mTotalTimeByStepMs.length);
++                return lastUpdateTimestampNanos;
++            }
++
++            for (int i = 0; i < rows.size(); i++) {
++                int uid = rows.keyAt(i);
++                long[] row = rows.valueAt(i);
++                long[] lastRow = mUidRowTimeByStepMs.get(uid);
++                // A UID removed and recreated between two reads goes unnoticed unless a
++                // counter is lower; the new UID is then charged only beyond the old row.
++                if (lastRow != null) {
++                    for (int step = 0; step < row.length; step++) {
++                        if (row[step] < lastRow[step]) {
++                            // The kernel removed and recreated the UID.
++                            lastRow = null;
++                            break;
++                        }
++                    }
++                }
++                long[] reported = mUidReportedTimeByBracketMs.get(uid);
++                if (reported == null) {
++                    reported = new long[tempForUidStats.length];
++                    mUidReportedTimeByBracketMs.put(uid, reported);
++                }
++                for (int step = 0; step < row.length; step++) {
++                    long delta = lastRow == null ? row[step] : row[step] - lastRow[step];
++                    mTotalTimeByStepMs[step] += delta;
++                    reported[scalingStepToPowerBracketMap[step]] += delta;
++                }
++                System.arraycopy(reported, 0, tempForUidStats, 0, reported.length);
++                callback.processUidStats(uid, tempForUidStats);
++            }
++            // A UID whose row is gone starts from zero if the kernel lists it later.
++            mUidRowTimeByStepMs = rows;
++
++            System.arraycopy(mTotalTimeByStepMs, 0, outCpuTimeByScalingStep, 0,
++                    mTotalTimeByStepMs.length);
++            return SystemClock.uptimeMillis() * NANOS_PER_MILLIS;
++        }
++
++        /**
++         * Returns the rows of the proc file by UID with times by scaling step, or null if the
++         * file cannot be read completely or its frequencies do not match the scaling steps.
++         */
++        private SparseArray<long[]> readProcRows() {
++            if (mProcReader == null) {
++                if (!new File(UID_TIME_IN_STATE_PROC_FILE).exists()) {
++                    return null;
++                }
++                mProcReader = new KernelCpuProcStringReader(UID_TIME_IN_STATE_PROC_FILE);
++            }
++            try (ProcFileIterator iter = mProcReader.open(true)) {
++                if (iter == null || !iter.hasNextLine()) {
++                    return null;
++                }
++                String header = iter.nextLine().toString();
++                if (mProcHeader == null) {
++                    if (!initProcColumns(header)) {
++                        return null;
++                    }
++                } else if (!header.equals(mProcHeader)) {
++                    Slog.w(TAG, "Header of " + UID_TIME_IN_STATE_PROC_FILE + " changed");
++                    return null;
++                }
++
++                SparseArray<long[]> rows = new SparseArray<>();
++                CharBuffer buf;
++                while ((buf = iter.nextLine()) != null) {
++                    // mProcLine has room for one extra number to catch a longer row.
++                    if (KernelCpuProcStringReader.asLongs(buf, mProcLine)
++                            != mScalingStepByProcColumn.length + 1) {
++                        Slog.w(TAG, "Invalid line in " + UID_TIME_IN_STATE_PROC_FILE + ": "
++                                + buf);
++                        return null;
++                    }
++                    long[] row = new long[mScalingStepByProcColumn.length];
++                    for (int column = 0; column < mScalingStepByProcColumn.length; column++) {
++                        row[mScalingStepByProcColumn[column]] =
++                                mProcLine[column + 1] * PROC_TIME_UNIT_MS;
++                    }
++                    rows.put((int) mProcLine[0], row);
++                }
++                return rows;
++            }
++        }
++
++        /**
++         * Maps the header "uid: freq1 freq2 ..." one to one onto the scaling steps. The columns
++         * list the frequencies of each policy in turn, so a frequency that is not a step of the
++         * current policy, or that repeats, belongs to a later policy.
++         */
++        private boolean initProcColumns(String header) {
++            String[] columns = header.trim().split(" +");
++            int stepCount = mCpuScalingPolicies.getScalingStepCount();
++            if (!columns[0].equals("uid:") || columns.length - 1 != stepCount) {
++                Slog.w(TAG, "Header of " + UID_TIME_IN_STATE_PROC_FILE
++                        + " does not match the scaling steps: " + header);
++                return false;
++            }
++
++            int[] policies = mCpuScalingPolicies.getPolicies();
++            int[] firstStepByPolicy = new int[policies.length];
++            for (int i = 1; i < policies.length; i++) {
++                firstStepByPolicy[i] = firstStepByPolicy[i - 1]
++                        + mCpuScalingPolicies.getFrequencies(policies[i - 1]).length;
++            }
++
++            int[] stepByColumn = new int[stepCount];
++            boolean[] stepMapped = new boolean[stepCount];
++            int policyIndex = 0;
++            for (int column = 0; column < stepCount; column++) {
++                int freq;
++                try {
++                    freq = Integer.parseInt(columns[column + 1]);
++                } catch (NumberFormatException e) {
++                    Slog.w(TAG, "Invalid header in " + UID_TIME_IN_STATE_PROC_FILE + ": "
++                            + header);
++                    return false;
++                }
++                int step = -1;
++                for (int i = policyIndex; i < policies.length && step < 0; i++) {
++                    int index = indexOf(mCpuScalingPolicies.getFrequencies(policies[i]), freq);
++                    if (index >= 0 && !stepMapped[firstStepByPolicy[i] + index]) {
++                        policyIndex = i;
++                        step = firstStepByPolicy[i] + index;
++                    }
++                }
++                if (step < 0) {
++                    Slog.w(TAG, "Header of " + UID_TIME_IN_STATE_PROC_FILE
++                            + " does not match the scaling steps: " + header);
++                    return false;
++                }
++                stepMapped[step] = true;
++                stepByColumn[column] = step;
++            }
++
++            mScalingStepByProcColumn = stepByColumn;
++            mProcLine = new long[stepCount + 2];
++            mTotalTimeByStepMs = new long[stepCount];
++            mProcHeader = header;
++            return true;
++        }
++
++        private static int indexOf(int[] array, int value) {
++            for (int i = 0; i < array.length; i++) {
++                if (array[i] == value) {
++                    return i;
++                }
++            }
++            return -1;
++        }
++
+         protected native boolean nativeIsSupportedFeature();
+ 
+         protected native long nativeReadCpuStats(KernelCpuStatsCallback callback,

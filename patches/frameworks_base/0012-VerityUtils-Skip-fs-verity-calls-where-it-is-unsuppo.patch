@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:37 +0000
+Subject: VerityUtils: Skip fs-verity calls where it is unsupported
+
+Package and permission state writes otherwise log an fs-verity stack
+trace on every write on devices that launched before Android 11.
+---
+ core/java/com/android/internal/security/VerityUtils.java | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/core/java/com/android/internal/security/VerityUtils.java b/core/java/com/android/internal/security/VerityUtils.java
+index ac186d0a26b54d28a4600344fad1e191ec641dd8..0ac13b297f786fb49b5b0de27183e97806f2b3cc 100644
+--- a/core/java/com/android/internal/security/VerityUtils.java
++++ b/core/java/com/android/internal/security/VerityUtils.java
+@@ -61,6 +61,9 @@ public abstract class VerityUtils {
+ 
+     /** Enables fs-verity for the file without signature. */
+     public static void setUpFsverity(@NonNull String filePath) throws IOException {
++        if (!isFsVeritySupported()) {
++            return;
++        }
+         int errno = enableFsverityNative(filePath);
+         if (errno != 0) {
+             throw new IOException("Failed to enable fs-verity on " + filePath + ": "
+@@ -70,6 +73,9 @@ public abstract class VerityUtils {
+ 
+     /** Enables fs-verity for an open file without signature. */
+     public static void setUpFsverity(int fd) throws IOException {
++        if (!isFsVeritySupported()) {
++            return;
++        }
+         int errno = enableFsverityForFdNative(fd);
+         if (errno != 0) {
+             throw new IOException("Failed to enable fs-verity on FD(" + fd + "): "
+@@ -79,6 +85,9 @@ public abstract class VerityUtils {
+ 
+     /** Returns whether the file has fs-verity enabled. */
+     public static boolean hasFsverity(@NonNull String filePath) {
++        if (!isFsVeritySupported()) {
++            return false;
++        }
+         int retval = statxForFsverityNative(filePath);
+         if (retval < 0) {
+             Slog.e(TAG, "Failed to check whether fs-verity is enabled, errno " + -retval + ": "

@@ -1,0 +1,34 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:34 +0000
+Subject: InputSettingsObserver: Handle a change of an unregistered URI
+
+A content observer is also notified of changes to an ancestor of its
+URI, and LineageSettingsProvider notifies the table URI when it deletes
+a row. The lookup of that URI returns null and crashes system_server,
+so update every input setting for it instead.
+---
+ .../android/server/input/InputSettingsObserver.java    | 10 +++++++++-
+ 1 file changed, 9 insertions(+), 1 deletion(-)
+
+diff --git a/services/core/java/com/android/server/input/InputSettingsObserver.java b/services/core/java/com/android/server/input/InputSettingsObserver.java
+index 67340308ca6d373629e36de8cf22927f5be35158..dacbaa4ac471721b4450d9996c37393464215db8 100644
+--- a/services/core/java/com/android/server/input/InputSettingsObserver.java
++++ b/services/core/java/com/android/server/input/InputSettingsObserver.java
+@@ -169,7 +169,15 @@ class InputSettingsObserver extends ContentObserver {
+ 
+     @Override
+     public void onChange(boolean selfChange, Uri uri) {
+-        mObservers.get(uri).accept("setting changed");
++        final Consumer<String> observer = mObservers.get(uri);
++        if (observer != null) {
++            observer.accept("setting changed");
++            return;
++        }
++        // A provider can notify the parent URI of a registered setting.
++        for (Consumer<String> o : mObservers.values()) {
++            o.accept("setting changed");
++        }
+     }
+ 
+     private boolean getBoolean(String settingName, boolean defaultValue) {

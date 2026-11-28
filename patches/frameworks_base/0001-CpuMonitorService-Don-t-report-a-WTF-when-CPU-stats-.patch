@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:26 +0000
+Subject: CpuMonitorService: Don't report a WTF when CPU stats are unsupported
+
+---
+ .../java/com/android/server/cpu/CpuMonitorService.java     | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/services/core/java/com/android/server/cpu/CpuMonitorService.java b/services/core/java/com/android/server/cpu/CpuMonitorService.java
+index 2cadbc58d0f2270589ac19cce5a012f39c994a9f..cd85759b83d141b380b7a48e6a6262bf5823c223 100644
+--- a/services/core/java/com/android/server/cpu/CpuMonitorService.java
++++ b/services/core/java/com/android/server/cpu/CpuMonitorService.java
+@@ -192,7 +192,12 @@ public final class CpuMonitorService extends SystemService {
+     public void onStart() {
+         // Initialize CPU info reader and perform the first read to make sure the CPU stats are
+         // readable without any issues.
+-        if (!mCpuInfoReader.init() || mCpuInfoReader.readCpuInfos() == null) {
++        if (!mCpuInfoReader.init()) {
++            Slogf.w(TAG, "CPU info reader is not supported on this device. Terminating CPU "
++                    + "monitor service");
++            return;
++        }
++        if (mCpuInfoReader.readCpuInfos() == null) {
+             Slogf.wtf(TAG, "Failed to initialize CPU info reader. This happens when the CPU "
+                     + "frequency stats are not available or the sysfs interface has changed in "
+                     + "the Kernel. Cannot monitor CPU without these stats. Terminating CPU monitor "

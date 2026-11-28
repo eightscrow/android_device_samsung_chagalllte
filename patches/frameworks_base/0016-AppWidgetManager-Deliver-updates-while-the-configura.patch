@@ -1,0 +1,25 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:41 +0000
+Subject: AppWidgetManager: Deliver updates while the configuration is pending
+
+When the legacy list conversion is skipped for a widget whose
+configuration activity has not run, the update is dropped. A widget
+placed without that activity, as by a launcher's default layout, then
+keeps its first layout and ignores resizing.
+---
+ core/java/android/appwidget/AppWidgetManager.java | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/core/java/android/appwidget/AppWidgetManager.java b/core/java/android/appwidget/AppWidgetManager.java
+index 3d18f69163b24807f45f0d35c7cd4bdefc2bc056..a101eeb631b68b3c89b13d7286c52eff60349019 100644
+--- a/core/java/android/appwidget/AppWidgetManager.java
++++ b/core/java/android/appwidget/AppWidgetManager.java
+@@ -697,6 +697,7 @@ public class AppWidgetManager {
+                     if (shouldSkipListConversion(viewsCopy, appWidgetIds)) {
+                         Log.d(TAG, "Skipping legacy list conversion, pending config activity");
+                         viewsCopy.replaceAllIntentsWithEmptyList();
++                        action.acceptOrThrow(viewsCopy);
+                     } else {
+                         viewsCopy.collectAllIntents(mMaxBitmapMemory, false /* invalidateData */,
+                                         mServiceCollectionCache)

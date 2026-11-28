@@ -1,0 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:38 +0000
+Subject: hwui: Do not log a missing statx as a font error
+
+---
+ libs/hwui/jni/Typeface.cpp | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/libs/hwui/jni/Typeface.cpp b/libs/hwui/jni/Typeface.cpp
+index 632e143c5805d5c340f00abd8bab1cba04c9b079..101a9c3ca375e478ec047c7dd8d6b719c8a938eb 100644
+--- a/libs/hwui/jni/Typeface.cpp
++++ b/libs/hwui/jni/Typeface.cpp
+@@ -155,7 +155,8 @@ static void Typeface_registerGenericFamily(JNIEnv *env, jobject, jstring familyN
+ static bool getVerity(const std::string& path) {
+     struct statx out = {};
+     if (statx(AT_FDCWD, path.c_str(), 0 /* flags */, STATX_ALL, &out) != 0) {
+-        ALOGE("statx failed for %s, errno = %d", path.c_str(), errno);
++        // Kernels before Linux 4.11 have no statx and no fs-verity.
++        ALOGE_IF(errno != ENOSYS, "statx failed for %s, errno = %d", path.c_str(), errno);
+         return false;
+     }
+ 

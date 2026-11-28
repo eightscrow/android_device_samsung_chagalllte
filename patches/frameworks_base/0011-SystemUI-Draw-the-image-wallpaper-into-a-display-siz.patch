@@ -1,0 +1,471 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:36 +0000
+Subject: SystemUI: Draw the image wallpaper into a display-sized buffer
+
+Some hardware composers cannot scale the wallpaper layer, so the GPU
+composes every frame that shows it. Add
+config_imageWallpaperDisplaySized (default false) to draw a center crop
+into a buffer of the window size instead. The window manager reveals a
+rotation once every window reports drawn, so after a resize the redraw
+waits up to one second for a posted frame of the new size, and the
+bitmap stays loaded for the next rotation.
+---
+ packages/SystemUI/res/values/config.xml       |   4 +
+ .../systemui/wallpapers/ImageWallpaper.java   | 219 +++++++++++++++++-
+ .../ImageWallpaperColorExtractor.java         |  41 ++++
+ 3 files changed, 253 insertions(+), 11 deletions(-)
+
+diff --git a/packages/SystemUI/res/values/config.xml b/packages/SystemUI/res/values/config.xml
+index 4e2960c84352c6f736648f1b9bba5d8373ad32e7..1bcc28a4469fe993e6cc4b4f9480b2a6194484d1 100644
+--- a/packages/SystemUI/res/values/config.xml
++++ b/packages/SystemUI/res/values/config.xml
+@@ -1008,6 +1008,10 @@
+         com.android.wallpaper
+     </string>
+ 
++    <!-- Whether the image wallpaper is drawn as a center crop into a buffer of the window size
++         instead of a buffer of the bitmap size that the compositor has to scale. -->
++    <bool name="config_imageWallpaperDisplaySized">false</bool>
++
+     <!-- Whether the floating rotation button should be on the left/right in the device's natural
+          orientation -->
+     <bool name="floating_rotation_button_position_left">true</bool>
+diff --git a/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaper.java b/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaper.java
+index 95f08669465886b3fe89d5cc1bb2a24a81cc7472..2f047a684cba7348d58eebf594db38f68a775ada 100644
+--- a/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaper.java
++++ b/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaper.java
+@@ -1,5 +1,6 @@
+ /*
+  * Copyright (C) 2009 The Android Open Source Project
++ * Modifications copyright (C) 2026 eightscrow
+  *
+  * Licensed under the Apache License, Version 2.0 (the "License");
+  * you may not use this file except in compliance with the License.
+@@ -26,6 +27,7 @@ import android.app.WallpaperManager;
+ import android.content.Context;
+ import android.graphics.Bitmap;
+ import android.graphics.Canvas;
++import android.graphics.Paint;
+ import android.graphics.RecordingCanvas;
+ import android.graphics.Rect;
+ import android.graphics.RectF;
+@@ -43,6 +45,7 @@ import androidx.annotation.NonNull;
+ 
+ import com.android.internal.annotations.VisibleForTesting;
+ import com.android.systemui.dagger.qualifiers.LongRunning;
++import com.android.systemui.res.R;
+ import com.android.systemui.settings.UserTracker;
+ import com.android.systemui.util.concurrency.DelayableExecutor;
+ import com.android.systemui.utils.windowmanager.WindowManagerProvider;
+@@ -50,6 +53,9 @@ import com.android.systemui.utils.windowmanager.WindowManagerProvider;
+ import java.io.FileDescriptor;
+ import java.io.PrintWriter;
+ import java.util.List;
++import java.util.concurrent.CountDownLatch;
++import java.util.concurrent.TimeUnit;
++import java.util.concurrent.atomic.AtomicReference;
+ 
+ import javax.inject.Inject;
+ 
+@@ -73,12 +79,17 @@ public class ImageWallpaper extends WallpaperService {
+     // and to receive WallpaperService callbacks (e.g. onCreateEngine, onSurfaceRedrawNeeded)
+     private HandlerThread mWorker;
+ 
++    private boolean mDisplaySized;
++
+     // used for most tasks (call canvas.drawBitmap, load/unload the bitmap)
+     @LongRunning
+     private final DelayableExecutor mLongExecutor;
+ 
+     // wait at least this duration before unloading the bitmap
+     private static final int DELAY_UNLOAD_BITMAP = 2000;
++    private static final int MAX_RESIZE_REDRAWS = 2;
++    // longest wait for the frame of a new window size before the resize is reported drawn
++    private static final int MAX_RESIZE_DRAW_WAIT_MS = 1000;
+ 
+     @Inject
+     public ImageWallpaper(@LongRunning DelayableExecutor longExecutor, UserTracker userTracker,
+@@ -101,6 +112,7 @@ public class ImageWallpaper extends WallpaperService {
+     @Override
+     public void onCreate() {
+         super.onCreate();
++        mDisplaySized = getResources().getBoolean(R.bool.config_imageWallpaperDisplaySized);
+         mWorker = new HandlerThread(TAG);
+         mWorker.start();
+     }
+@@ -110,6 +122,37 @@ public class ImageWallpaper extends WallpaperService {
+         return new CanvasEngine();
+     }
+ 
++    /** A wait for a posted display-sized frame of a given size. */
++    private static final class ResizeWait {
++        private final int mWidth;
++        private final int mHeight;
++        private final CountDownLatch mDone = new CountDownLatch(1);
++        private volatile boolean mPosted;
++
++        ResizeWait(int width, int height) {
++            mWidth = width;
++            mHeight = height;
++        }
++
++        boolean matches(Rect frame) {
++            return frame.width() == mWidth && frame.height() == mHeight;
++        }
++
++        void finish(boolean posted) {
++            if (mDone.getCount() == 0) return;
++            mPosted = posted;
++            mDone.countDown();
++        }
++
++        boolean await(long timeoutMs) throws InterruptedException {
++            return mDone.await(timeoutMs, TimeUnit.MILLISECONDS);
++        }
++
++        boolean isPosted() {
++            return mPosted;
++        }
++    }
++
+     class CanvasEngine extends WallpaperService.Engine implements DisplayListener {
+         private WallpaperManager mWallpaperManager;
+         private final ImageWallpaperColorExtractor mColorExtractor;
+@@ -122,6 +165,27 @@ public class ImageWallpaper extends WallpaperService {
+         private Bitmap mBitmap;
+         private boolean mWideColorGamut = false;
+ 
++        private final Paint mFilterPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
++
++        // Size of the last display-sized frame, and redraws of a frame that did not match the
++        // window size after drawing
++        private final Rect mDrawnFrame = new Rect();
++        private int mResizeRedraws = 0;
++
++        // Window size from the last onSurfaceChanged, and whether the next redraw follows a
++        // resize. Only used on the engine thread.
++        private int mSurfaceWidth = 0;
++        private int mSurfaceHeight = 0;
++        private boolean mRedrawAfterResize = false;
++
++        // Whether a display-sized engine holds a bitmap usage that keeps the bitmap loaded
++        private boolean mHoldsBitmap = false;
++
++        // The engine thread's wait for a posted frame of a new window size, if any
++        private final AtomicReference<ResizeWait> mResizeWait = new AtomicReference<>();
++        // Whether a redraw of a frame that missed a resize is queued. Guarded by mLock.
++        private boolean mResizeRedrawQueued = false;
++
+         /*
+          * Counter to unload the bitmap as soon as possible.
+          * Before any bitmap operation, this is incremented.
+@@ -174,7 +238,8 @@ public class ImageWallpaper extends WallpaperService {
+                         public void onDeactivated() {
+                             setOffsetNotificationsEnabled(false);
+                         }
+-                    });
++                    },
++                    mDisplaySized);
+ 
+             // if the number of pages is already computed, transmit it to the color extractor
+             if (mPagesComputed) {
+@@ -190,11 +255,13 @@ public class ImageWallpaper extends WallpaperService {
+             }
+             mWallpaperManager = getDisplayContext().getSystemService(WallpaperManager.class);
+             mSurfaceHolder = surfaceHolder;
+-            Rect dimensions = mWallpaperManager.peekBitmapDimensionsAsUser(getSourceFlag(), true,
+-                    mUserTracker.getUserId());
+-            int width = Math.max(MIN_SURFACE_WIDTH, dimensions.width());
+-            int height = Math.max(MIN_SURFACE_HEIGHT, dimensions.height());
+-            mSurfaceHolder.setFixedSize(width, height);
++            if (!mDisplaySized) {
++                Rect dimensions = mWallpaperManager.peekBitmapDimensionsAsUser(getSourceFlag(),
++                        true, mUserTracker.getUserId());
++                int width = Math.max(MIN_SURFACE_WIDTH, dimensions.width());
++                int height = Math.max(MIN_SURFACE_HEIGHT, dimensions.height());
++                mSurfaceHolder.setFixedSize(width, height);
++            }
+ 
+             getDisplayContext().getSystemService(DisplayManager.class)
+                     .registerDisplayListener(this, null);
+@@ -210,6 +277,18 @@ public class ImageWallpaper extends WallpaperService {
+                 if (displayManager != null) displayManager.unregisterDisplayListener(this);
+             }
+             mColorExtractor.cleanUp();
++            if (mDisplaySized) {
++                mLongExecutor.execute(this::releaseBitmapHoldSynchronized);
++            }
++        }
++
++        private void releaseBitmapHoldSynchronized() {
++            synchronized (mLock) {
++                if (mHoldsBitmap) {
++                    mHoldsBitmap = false;
++                    unloadBitmapIfNotUsedInternal();
++                }
++            }
+         }
+ 
+         @Override
+@@ -227,6 +306,21 @@ public class ImageWallpaper extends WallpaperService {
+             if (DEBUG) {
+                 Log.d(TAG, "onSurfaceChanged: width=" + width + ", height=" + height);
+             }
++            if (mDisplaySized) {
++                mRedrawAfterResize |= mSurfaceWidth != 0
++                        && (width != mSurfaceWidth || height != mSurfaceHeight);
++                mSurfaceWidth = width;
++                mSurfaceHeight = height;
++                // the buffer follows the window size, so the next redraw must draw a new frame
++                mLongExecutor.execute(this::invalidateFrameSynchronized);
++            }
++        }
++
++        private void invalidateFrameSynchronized() {
++            synchronized (mLock) {
++                mDrawn = false;
++                mResizeRedraws = 0;
++            }
+         }
+ 
+         @Override
+@@ -251,7 +345,52 @@ public class ImageWallpaper extends WallpaperService {
+             if (DEBUG) {
+                 Log.d(TAG, "onSurfaceRedrawNeeded");
+             }
+-            drawFrame();
++            if (mRedrawAfterResize) {
++                mRedrawAfterResize = false;
++                drawFrameAndWait();
++            } else {
++                drawFrame();
++            }
++        }
++
++        /**
++         * The window manager shows the wallpaper window as drawn when onSurfaceRedrawNeeded
++         * returns. After a resize a display-sized buffer of the previous size would leave part
++         * of the window black until the next frame, so wait for the frame of the new size.
++         */
++        private void drawFrameAndWait() {
++            Trace.beginSection("ImageWallpaper.CanvasEngine#drawFrameAndWait");
++            ResizeWait wait = new ResizeWait(mSurfaceWidth, mSurfaceHeight);
++            mLongExecutor.execute(() -> {
++                mResizeWait.set(wait);
++                drawFrameSynchronized();
++            });
++            try {
++                if (!wait.await(MAX_RESIZE_DRAW_WAIT_MS)) {
++                    Log.w(TAG, "No frame of " + mSurfaceWidth + "x" + mSurfaceHeight
++                            + " posted after " + MAX_RESIZE_DRAW_WAIT_MS + " ms");
++                } else if (!wait.isPosted()) {
++                    Log.w(TAG, "No frame of " + mSurfaceWidth + "x" + mSurfaceHeight + " posted");
++                }
++            } catch (InterruptedException e) {
++                Thread.currentThread().interrupt();
++            } finally {
++                mResizeWait.compareAndSet(wait, null);
++                Trace.endSection();
++            }
++        }
++
++        /**
++         * Ends the engine thread's resize wait when the last posted frame has its size, or when
++         * no further frame will be drawn for it. A queued redraw ends it later.
++         */
++        private void updateResizeWaitInternal() {
++            ResizeWait wait = mResizeWait.get();
++            if (wait == null) return;
++            boolean posted = mDrawn && wait.matches(mDrawnFrame);
++            if (posted || !mResizeRedrawQueued) {
++                wait.finish(posted);
++            }
+         }
+ 
+         private void drawFrame() {
+@@ -260,8 +399,15 @@ public class ImageWallpaper extends WallpaperService {
+ 
+         private void drawFrameSynchronized() {
+             synchronized (mLock) {
+-                if (mDrawn) return;
+-                drawFrameInternal();
++                mResizeRedrawQueued = false;
++                try {
++                    boolean staleFrame = mDisplaySized && mSurfaceHolder != null
++                            && !mDrawnFrame.equals(mSurfaceHolder.getSurfaceFrame());
++                    if (mDrawn && !staleFrame) return;
++                    drawFrameInternal();
++                } finally {
++                    updateResizeWaitInternal();
++                }
+             }
+         }
+ 
+@@ -296,17 +442,60 @@ public class ImageWallpaper extends WallpaperService {
+                 Log.w(TAG, "Unable to lock canvas", e);
+             }
+             if (canvas != null) {
+-                Rect dest = mSurfaceHolder.getSurfaceFrame();
++                // a display-sized frame fills the canvas, which has the size of the buffer
++                Rect dest = mDisplaySized
++                        ? new Rect(0, 0, canvas.getWidth(), canvas.getHeight())
++                        : mSurfaceHolder.getSurfaceFrame();
+                 try {
+-                    canvas.drawBitmap(bitmap, null, dest, null);
++                    if (mDisplaySized) {
++                        canvas.drawBitmap(bitmap, getCenterCropRect(bitmap, dest), dest,
++                                mFilterPaint);
++                    } else {
++                        canvas.drawBitmap(bitmap, null, dest, null);
++                    }
+                     mDrawn = true;
+                 } finally {
+                     surface.unlockCanvasAndPost(canvas);
+                 }
++                if (mDisplaySized) {
++                    mDrawnFrame.set(dest);
++                    Rect frame = mSurfaceHolder.getSurfaceFrame();
++                    if (!dest.equals(frame) && mResizeRedraws < MAX_RESIZE_REDRAWS) {
++                        // the window was resized while this frame was drawn
++                        Log.i(TAG, "Redrawing: frame " + dest + " does not match window " + frame);
++                        mResizeRedraws++;
++                        mDrawn = false;
++                        surface.hwuiDestroy();
++                        mResizeRedrawQueued = true;
++                        drawFrame();
++                    } else {
++                        // the bitmap stays loaded for the next resize, so free the renderer and
++                        // its texture until then
++                        surface.hwuiDestroy();
++                    }
++                }
+             }
+             Trace.endSection();
+         }
+ 
++        /**
++         * Returns the largest centered area of the bitmap with the aspect ratio of {@code dest}.
++         */
++        private Rect getCenterCropRect(Bitmap bitmap, Rect dest) {
++            int bitmapWidth = bitmap.getWidth();
++            int bitmapHeight = bitmap.getHeight();
++            if (dest.isEmpty() || bitmapWidth <= 0 || bitmapHeight <= 0) return null;
++            if ((long) bitmapWidth * dest.height() > (long) bitmapHeight * dest.width()) {
++                int width = Math.round((float) bitmapHeight * dest.width() / dest.height());
++                int left = (bitmapWidth - width) / 2;
++                return new Rect(left, 0, left + width, bitmapHeight);
++            } else {
++                int height = Math.round((float) bitmapWidth * dest.height() / dest.width());
++                int top = (bitmapHeight - height) / 2;
++                return new Rect(0, top, bitmapWidth, top + height);
++            }
++        }
++
+         @VisibleForTesting
+         boolean isBitmapLoaded() {
+             return mBitmap != null && !mBitmap.isRecycled();
+@@ -401,6 +590,12 @@ public class ImageWallpaper extends WallpaperService {
+ 
+                 // +2 usages for the color extraction and the delayed unload.
+                 mBitmapUsages += 2;
++                if (mDisplaySized && !mHoldsBitmap) {
++                    // A display-sized buffer is redrawn on every rotation, so keep the bitmap
++                    // loaded rather than decoding it for each redraw.
++                    mHoldsBitmap = true;
++                    mBitmapUsages++;
++                }
+                 Trace.beginSection("WPMS.recomputeColorExtractorMiniBitmap");
+                 recomputeColorExtractorMiniBitmap();
+                 Trace.endSection();
+@@ -543,6 +738,8 @@ public class ImageWallpaper extends WallpaperService {
+             out.print(prefix); out.print("surface frame=");
+             out.println(getSurfaceHolder() != null ? getSurfaceHolder().getSurfaceFrame() : "null");
+ 
++            out.print(prefix); out.print("display sized="); out.println(mDisplaySized);
++
+             out.print(prefix); out.print("bitmap=");
+             out.println(mBitmap == null ? "null"
+                     : mBitmap.isRecycled() ? "recycled"
+diff --git a/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaperColorExtractor.java b/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaperColorExtractor.java
+index d21aec6902df2edd17dec5cd99cd877f92b64527..ad8a7ebadcc515e87a539c935065b2cb8a8d27a8 100644
+--- a/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaperColorExtractor.java
++++ b/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaperColorExtractor.java
+@@ -1,5 +1,6 @@
+ /*
+  * Copyright (C) 2022 The Android Open Source Project
++ * Modifications copyright (C) 2026 eightscrow
+  *
+  * Licensed under the Apache License, Version 2.0 (the "License");
+  * you may not use this file except in compliance with the License.
+@@ -68,6 +69,8 @@ public class ImageWallpaperColorExtractor {
+     private final Set<RectF> mProcessedRegions = new ArraySet<>();
+ 
+     private float mWallpaperDimAmount = 0f;
++
++    private final boolean mCenterCrop;
+     private final List<Float> mPendingDimAmountCalculation = new ArrayList<>();
+     private WallpaperColors mWallpaperColors;
+     private final LruCache<Float, WallpaperColors> mRecentCalculatedWallpaperColors =
+@@ -123,9 +126,23 @@ public class ImageWallpaperColorExtractor {
+      */
+     public ImageWallpaperColorExtractor(Executor longExecutor, Object lock,
+             ImageWallpaperColorExtractorCallback colorExtractorCallback) {
++        this(longExecutor, lock, colorExtractorCallback, false);
++    }
++
++    /**
++     * Creates a new color extractor.
++     * @param longExecutor the executor on which the color extraction will be performed
++     * @param lock the lock object to use for computing colors or processing the bitmap
++     * @param colorExtractorCallback an interface to handle the callbacks from the color extractor.
++     * @param centerCrop whether the wallpaper is drawn as a center crop that fills the display,
++     *                   so that every launcher page shows the same area of the bitmap
++     */
++    public ImageWallpaperColorExtractor(Executor longExecutor, Object lock,
++            ImageWallpaperColorExtractorCallback colorExtractorCallback, boolean centerCrop) {
+         mLongExecutor = longExecutor;
+         mLock = lock;
+         mColorExtractorCallback = colorExtractorCallback;
++        mCenterCrop = centerCrop;
+     }
+ 
+     /**
+@@ -419,6 +436,10 @@ public class ImageWallpaperColorExtractor {
+             return null;
+         }
+ 
++        if (mCenterCrop) {
++            return pageToCenterCropRect(area, leftPosOnPage, rightPosOnPage);
++        }
++
+         RectF imgArea = new RectF();
+         imgArea.bottom = area.bottom;
+         imgArea.top = area.top;
+@@ -441,6 +462,26 @@ public class ImageWallpaperColorExtractor {
+         return imgArea;
+     }
+ 
++    private RectF pageToCenterCropRect(RectF area, float leftPosOnPage, float rightPosOnPage) {
++        if (mBitmapWidth <= 0 || mBitmapHeight <= 0) return null;
++        float scale = Math.max((float) mDisplayWidth / mBitmapWidth,
++                (float) mDisplayHeight / mBitmapHeight);
++        float visibleWidth = Math.min(1f, mDisplayWidth / (scale * mBitmapWidth));
++        float visibleHeight = Math.min(1f, mDisplayHeight / (scale * mBitmapHeight));
++        float left = (1 - visibleWidth) / 2;
++        float top = (1 - visibleHeight) / 2;
++        if (leftPosOnPage > rightPosOnPage) {
++            // take full page
++            leftPosOnPage = 0;
++            rightPosOnPage = 1;
++        }
++        return new RectF(
++                MathUtils.constrain(left + leftPosOnPage * visibleWidth, 0, 1),
++                MathUtils.constrain(top + area.top * visibleHeight, 0, 1),
++                MathUtils.constrain(left + rightPosOnPage * visibleWidth, 0, 1),
++                MathUtils.constrain(top + area.bottom * visibleHeight, 0, 1));
++    }
++
+     /**
+      * Extract the colors from the pending regions,
+      * then notify the callback with the resulting colors for these regions

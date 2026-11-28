@@ -1,0 +1,94 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:30 +0000
+Subject: wm: Optionally start the launch power mode on activity resume
+
+Resuming a stopped activity, for example after back navigation, runs
+onRestart/onStart/onResume and redraws like a launch, but does not
+start the LAUNCH power mode. Add config_launchPowerModeOnResume
+(default false) to start it for such resumes.
+---
+ core/res/res/values/config.xml                        |  4 ++++
+ core/res/res/values/symbols.xml                       |  1 +
+ .../android/server/wm/ActivityTaskManagerService.java |  4 ++++
+ .../core/java/com/android/server/wm/TaskFragment.java | 11 +++++++++++
+ 4 files changed, 20 insertions(+)
+
+diff --git a/core/res/res/values/config.xml b/core/res/res/values/config.xml
+index a19202ff1683b2a5a3db8935ef41f9c003be0c36..506301735c490296e14c778309a455560c8a80ef 100644
+--- a/core/res/res/values/config.xml
++++ b/core/res/res/values/config.xml
+@@ -5055,6 +5055,10 @@
+          should also be hidden if intended to be permanent. -->
+     <item name="config_appTransitionAnimationDurationScaleDefault" format="float" type="dimen">1.0</item>
+ 
++    <!-- Whether resuming a stopped activity, for example after a back navigation, starts the
++         LAUNCH power mode like starting a new activity does. It ends when the activity is idle. -->
++    <bool name="config_launchPowerModeOnResume">false</bool>
++
+     <!-- Flag indicates that whether non-system apps can be installed on internal storage. -->
+     <bool name="config_allow3rdPartyAppOnInternal">true</bool>
+ 
+diff --git a/core/res/res/values/symbols.xml b/core/res/res/values/symbols.xml
+index f20a2b6a0e74fe8155c33d73ff446a4c47273f80..358de730ff8e4b6bf7ec29ddca6dd6a2dc8a5ec1 100644
+--- a/core/res/res/values/symbols.xml
++++ b/core/res/res/values/symbols.xml
+@@ -3906,6 +3906,7 @@
+   <java-symbol type="integer" name="date_picker_mode" />
+ 
+   <java-symbol type="dimen" name="config_appTransitionAnimationDurationScaleDefault" />
++  <java-symbol type="bool" name="config_launchPowerModeOnResume" />
+ 
+   <!-- Network Recommendation -->
+   <java-symbol type="string" name="config_defaultNetworkRecommendationProviderPackage" />
+diff --git a/services/core/java/com/android/server/wm/ActivityTaskManagerService.java b/services/core/java/com/android/server/wm/ActivityTaskManagerService.java
+index e3ea3454e3a10c1d97112eaa1ed3344bd53a743d..15648300a7435bbcbb6aa06f26cf2bdbb89cbb2e 100644
+--- a/services/core/java/com/android/server/wm/ActivityTaskManagerService.java
++++ b/services/core/java/com/android/server/wm/ActivityTaskManagerService.java
+@@ -400,6 +400,8 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
+     @VisibleForTesting
+     final ActivityTaskManagerInternal mInternal;
+     private PowerManagerInternal mPowerManagerInternal;
++    /** Whether resuming a stopped activity starts the LAUNCH power mode. */
++    boolean mLaunchPowerModeOnResume;
+     private UsageStatsManagerInternal mUsageStatsInternal;
+ 
+     GrammaticalInflectionManagerInternal mGrammaticalManagerInternal;
+@@ -921,6 +923,8 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
+             mTaskSupervisor.initPowerManagement();
+             final PowerManager pm = (PowerManager) mContext.getSystemService(Context.POWER_SERVICE);
+             mPowerManagerInternal = LocalServices.getService(PowerManagerInternal.class);
++            mLaunchPowerModeOnResume = mContext.getResources().getBoolean(
++                    com.android.internal.R.bool.config_launchPowerModeOnResume);
+             mVoiceWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "*voice*");
+             mVoiceWakeLock.setReferenceCounted(false);
+         }
+diff --git a/services/core/java/com/android/server/wm/TaskFragment.java b/services/core/java/com/android/server/wm/TaskFragment.java
+index d84d8882a586bfbe60df7f8cada0d8d3ee965d02..b0fd1eada5f71c2f8706ce76fa3daa31ca78e3ab 100644
+--- a/services/core/java/com/android/server/wm/TaskFragment.java
++++ b/services/core/java/com/android/server/wm/TaskFragment.java
+@@ -55,6 +55,7 @@ import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_STATES;
+ import static com.android.server.wm.ActivityRecord.State.PAUSED;
+ import static com.android.server.wm.ActivityRecord.State.PAUSING;
+ import static com.android.server.wm.ActivityRecord.State.RESUMED;
++import static com.android.server.wm.ActivityRecord.State.STOPPED;
+ import static com.android.server.wm.ActivityRecord.State.STOPPING;
+ import static com.android.server.wm.ActivityTaskManagerDebugConfig.DEBUG_RESULTS;
+ import static com.android.server.wm.ActivityTaskManagerDebugConfig.DEBUG_SWITCH;
+@@ -1571,6 +1572,16 @@ class TaskFragment extends WindowContainer<WindowContainer> {
+                 next.setVisibility(true);
+             }
+ 
++            // Resuming a stopped activity runs onRestart/onStart/onResume and redraws it,
++            // like a launch. The mode ends when the activity reports idle. When the
++            // activity above finishes, the visibility update has already cleared
++            // mAppStopped, but the state is still STOPPING or STOPPED here.
++            if (mAtmService.mLaunchPowerModeOnResume
++                    && (next.mAppStopped || next.isState(STOPPING, STOPPED))
++                    && !next.isKeyguardLocked()) {
++                mRootWindowContainer.startPowerModeLaunchIfNeeded(true /* forceSend */, next);
++            }
++
+             ActivityRecord lastResumedActivity =
+                     lastFocusedRootTask == null ? null
+                             : lastFocusedRootTask.getTopResumedActivity();

@@ -1,0 +1,41 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Pierre-Hugues Husson <phh@phh.me>
+Date: Mon, 16 Jun 2025 17:19:47 -0400
+Subject: Not all kernel support splicing pipes (or is it sockets?), so
+ gracefully fallback to dumb userspace copy when splice() fails
+
+Fixes adb install on Pixel 1
+
+Change-Id: I835bac3496900fe02348a5aed3f1ecb9ff16cd20
+[eightscrow: from
+https://github.com/Ultra-Legacy-Hippeastrum/legacy_support_patches/blob/3b03e5d3573603858eaa7295e29eda0c17409e54/frameworks/base/0008-Not-all-kernel-support-splicing-pipes-or-is-it-socke.patch;
+fall back only when splicing from the socket fails with EINVAL or
+ENOSYS, and rethrow other errors]
+---
+ core/java/android/os/FileUtils.java | 13 ++++++++++++-
+ 1 file changed, 12 insertions(+), 1 deletion(-)
+
+diff --git a/core/java/android/os/FileUtils.java b/core/java/android/os/FileUtils.java
+index e02e147643b373842830ef3171274fa0b4bf5516..0709a807c29b87471d51b1e5d887f9e985a4a33f 100644
+--- a/core/java/android/os/FileUtils.java
++++ b/core/java/android/os/FileUtils.java
+@@ -479,7 +479,18 @@ public final class FileUtils {
+                 } else if (S_ISFIFO(st_in.st_mode) || S_ISFIFO(st_out.st_mode)) {
+                     return copyInternalSplice(in, out, count, signal, executor, listener);
+                 } else if (S_ISSOCK(st_in.st_mode) || S_ISSOCK(st_out.st_mode)) {
+-                    return copyInternalSpliceSocket(in, out, count, signal, executor, listener);
++                    try {
++                        return copyInternalSpliceSocket(in, out, count, signal, executor, listener);
++                    } catch (ErrnoException e) {
++                        if (e.errno == EINVAL || e.errno == ENOSYS) {
++                            // A kernel that cannot splice(2) from the socket, such as an AF_UNIX
++                            // stream socket before Linux 4.5, fails the first call before any
++                            // data has moved.
++                            return copyInternalUserspace(in, out, count, signal, executor,
++                                    listener);
++                        }
++                        throw e;
++                    }
+                 }
+             } catch (ErrnoException e) {
+                 throw e.rethrowAsIOException();

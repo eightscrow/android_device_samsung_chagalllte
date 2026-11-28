@@ -1,0 +1,59 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:29 +0000
+Subject: Keyguard: Allow devices to skip the empty SIM attempts query
+
+The SIM PIN and PUK screens send an empty code to learn the remaining
+attempts. Some modem firmwares count it as a failed attempt. Add
+config_enableSimUnlockAttemptQuery (default true) so such devices can
+leave the count unknown instead.
+---
+ packages/SystemUI/res/values/config.xml                       | 4 ++++
+ .../com/android/keyguard/KeyguardSimPinViewController.java    | 3 ++-
+ .../com/android/keyguard/KeyguardSimPukViewController.java    | 4 ++++
+ 3 files changed, 10 insertions(+), 1 deletion(-)
+
+diff --git a/packages/SystemUI/res/values/config.xml b/packages/SystemUI/res/values/config.xml
+index 140bb805af522ea0a29cbc1ff4e754227d67f5fc..4e2960c84352c6f736648f1b9bba5d8373ad32e7 100644
+--- a/packages/SystemUI/res/values/config.xml
++++ b/packages/SystemUI/res/values/config.xml
+@@ -932,6 +932,10 @@
+     <!-- Flag to enable privacy chip animation, it shall be true for normal case -->
+     <bool name="config_enablePrivacyChipAnimation">true</bool>
+ 
++    <!-- Whether the SIM PIN and PUK screens may send empty codes to query the
++         remaining attempts. Some modems count such a query as a failed attempt. -->
++    <bool name="config_enableSimUnlockAttemptQuery">true</bool>
++
+     <!-- Flag to enable connected display chip, true by default -->
+     <bool name="config_isStatusBarConnectedDisplayChipEnabled">true</bool>
+ 
+diff --git a/packages/SystemUI/src/com/android/keyguard/KeyguardSimPinViewController.java b/packages/SystemUI/src/com/android/keyguard/KeyguardSimPinViewController.java
+index 0b8f1034a50da4b03bd2b66c4d3035e18e329d5d..8305bbd5f08a8789943c991ef0289cdd367bfd62 100644
+--- a/packages/SystemUI/src/com/android/keyguard/KeyguardSimPinViewController.java
++++ b/packages/SystemUI/src/com/android/keyguard/KeyguardSimPinViewController.java
+@@ -296,7 +296,8 @@ public class KeyguardSimPinViewController
+ 
+     private void showDefaultMessage() {
+         setLockedSimMessage();
+-        if (mRemainingAttempts >= 0) {
++        if (mRemainingAttempts >= 0 || !mView.getResources().getBoolean(
++                R.bool.config_enableSimUnlockAttemptQuery)) {
+             return;
+         }
+ 
+diff --git a/packages/SystemUI/src/com/android/keyguard/KeyguardSimPukViewController.java b/packages/SystemUI/src/com/android/keyguard/KeyguardSimPukViewController.java
+index 149e490f5026aa331b411b010d05bce9adbe90ea..2c693f3c09d03e2e7c18eded3bf4898605161fcb 100644
+--- a/packages/SystemUI/src/com/android/keyguard/KeyguardSimPukViewController.java
++++ b/packages/SystemUI/src/com/android/keyguard/KeyguardSimPukViewController.java
+@@ -249,6 +249,10 @@ public class KeyguardSimPukViewController
+         mMessageAreaController.setMessage(msg);
+         mSimImageView.setImageTintList(ColorStateList.valueOf(color));
+ 
++        if (!mView.getResources().getBoolean(R.bool.config_enableSimUnlockAttemptQuery)) {
++            return;
++        }
++
+         // Sending empty PUK here to query the number of remaining PIN attempts
+         new CheckSimPuk("", "", mSubId) {
+             void onSimLockChangedResponse(final PinResult result, int subId) {

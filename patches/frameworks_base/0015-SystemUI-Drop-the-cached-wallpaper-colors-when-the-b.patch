@@ -1,0 +1,25 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:40 +0000
+Subject: SystemUI: Drop the cached wallpaper colors when the bitmap changes
+
+The color extractor caches the colors it computed for each dim amount
+and keeps the cache when ImageWallpaper loads a new bitmap into the same
+engine, so the system theme keeps the accent of the previous wallpaper.
+---
+ .../systemui/wallpapers/ImageWallpaperColorExtractor.java       | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaperColorExtractor.java b/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaperColorExtractor.java
+index ad8a7ebadcc515e87a539c935065b2cb8a8d27a8..8104abeb749868ca53d92355b862157ae67f6f2c 100644
+--- a/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaperColorExtractor.java
++++ b/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaperColorExtractor.java
+@@ -196,6 +196,8 @@ public class ImageWallpaperColorExtractor {
+             mBitmapWidth = bitmap.getWidth();
+             mBitmapHeight = bitmap.getHeight();
+             mMiniBitmap = createMiniBitmap(bitmap);
++            // The cached colors belong to the previous bitmap.
++            mRecentCalculatedWallpaperColors.evictAll();
+             mColorExtractorCallback.onMiniBitmapUpdated();
+             if (mRecomputeColors) recomputeColorsInternal();
+             recomputeLocalColors();

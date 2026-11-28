@@ -1,0 +1,63 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:31 +0000
+Subject: core: Add a config to read a swapped SIM by restarting the radio
+
+---
+ core/res/res/values/config.xml  | 5 +++++
+ core/res/res/values/strings.xml | 4 ++++
+ core/res/res/values/symbols.xml | 3 +++
+ 3 files changed, 12 insertions(+)
+
+diff --git a/core/res/res/values/config.xml b/core/res/res/values/config.xml
+index 506301735c490296e14c778309a455560c8a80ef..0f1c980900dad439e6a95d68f0eec3c72bd1d2fe 100644
+--- a/core/res/res/values/config.xml
++++ b/core/res/res/values/config.xml
+@@ -1511,6 +1511,11 @@
+     <!-- Is the device capable of hot swapping an UICC Card -->
+     <bool name="config_hotswapCapable">false</bool>
+ 
++    <!-- Whether the modem reads a newly inserted UICC card after a radio restart. When true and
++         config_hotswapCapable is false, removing the card offers a radio restart instead of a
++         device restart. -->
++    <bool name="config_hotswapByRadioRestart">false</bool>
++
+     <!-- Component name of the ICC hotswap prompt for restart dialog -->
+     <string name="config_iccHotswapPromptForRestartDialogComponent" translatable="false">@null</string>
+ 
+diff --git a/core/res/res/values/strings.xml b/core/res/res/values/strings.xml
+index 4d98c8b87e073f9085cfa015644e60d1e80b9d28..4b5e97d70742032e87e67b2afa02a9adf010181e 100644
+--- a/core/res/res/values/strings.xml
++++ b/core/res/res/values/strings.xml
+@@ -4044,6 +4044,10 @@
+     <string name="sim_added_message">Restart your device to access the mobile network.</string>
+     <!-- See SIM_ADDED_DIALOG.  This is the button of that dialog. -->
+     <string name="sim_restart_button">Restart</string>
++    <!-- See SIM_REMOVED_DIALOG. The message of that dialog when a radio restart reads a new SIM. -->
++    <string name="sim_radio_restart_message">Insert a SIM, then tap Use SIM to connect to the mobile network.</string>
++    <!-- See SIM_REMOVED_DIALOG. The button of that dialog that restarts the radio. -->
++    <string name="sim_radio_restart_button">Use SIM</string>
+     <!-- See Carrier_App_Dialog. This is the message of that dialog. -->
+     <string name="install_carrier_app_notification_title">Activate mobile service</string>
+     <!-- Notification message that shows when the user inserts a SIM card that requires a carrier app download, but the app name is unknown -->
+diff --git a/core/res/res/values/symbols.xml b/core/res/res/values/symbols.xml
+index 358de730ff8e4b6bf7ec29ddca6dd6a2dc8a5ec1..ccf5c39beb41e123c7e9b5c90a93fe1098faf825 100644
+--- a/core/res/res/values/symbols.xml
++++ b/core/res/res/values/symbols.xml
+@@ -331,6 +331,7 @@
+   <java-symbol type="bool" name="config_disableLockscreenByDefault" />
+   <java-symbol type="bool" name="config_enableBurnInProtection" />
+   <java-symbol type="bool" name="config_hotswapCapable" />
++  <java-symbol type="bool" name="config_hotswapByRadioRestart" />
+   <java-symbol type="integer" name="config_hsumBootStrategy" />
+   <java-symbol type="integer" name="config_hsuActivitiesAllowlistMode" />
+   <java-symbol type="array" name="hsu_allowlist_activities" />
+@@ -1070,6 +1071,8 @@
+   <java-symbol type="string" name="sim_removed_message" />
+   <java-symbol type="string" name="sim_removed_title" />
+   <java-symbol type="string" name="sim_restart_button" />
++  <java-symbol type="string" name="sim_radio_restart_message" />
++  <java-symbol type="string" name="sim_radio_restart_button" />
+   <java-symbol type="string" name="sipAddressTypeCustom" />
+   <java-symbol type="string" name="sipAddressTypeHome" />
+   <java-symbol type="string" name="sipAddressTypeOther" />

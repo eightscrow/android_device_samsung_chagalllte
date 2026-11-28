@@ -1,0 +1,68 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:27 +0000
+Subject: hwui: Return null from Bitmap.copy on a failed readback allocation
+
+---
+ libs/hwui/hwui/Bitmap.cpp | 14 ++++++++++++++
+ libs/hwui/hwui/Bitmap.h   |  4 ++++
+ libs/hwui/jni/Bitmap.cpp  |  6 +++++-
+ 3 files changed, 23 insertions(+), 1 deletion(-)
+
+diff --git a/libs/hwui/hwui/Bitmap.cpp b/libs/hwui/hwui/Bitmap.cpp
+index 9cefd8ddb24826d98190129d247aea97a1d140e6..bdfd96b622c9209cbc74d3dd7bb8af349d83c278 100644
+--- a/libs/hwui/hwui/Bitmap.cpp
++++ b/libs/hwui/hwui/Bitmap.cpp
+@@ -455,6 +455,20 @@ void Bitmap::getSkBitmap(SkBitmap* outBitmap) {
+     outBitmap->setPixelRef(sk_ref_sp(this), 0, 0);
+ }
+ 
++bool Bitmap::tryGetSkBitmap(SkBitmap* outBitmap) {
++#ifdef __ANDROID__ // Layoutlib does not support hardware acceleration
++    if (isHardware()) {
++        if (!outBitmap->tryAllocPixels(mInfo)) {
++            return false;
++        }
++        uirenderer::renderthread::RenderProxy::copyHWBitmapInto(this, outBitmap);
++        return true;
++    }
++#endif
++    getSkBitmap(outBitmap);
++    return true;
++}
++
+ void Bitmap::getBounds(SkRect* bounds) const {
+     SkASSERT(bounds);
+     bounds->setIWH(width(), height());
+diff --git a/libs/hwui/hwui/Bitmap.h b/libs/hwui/hwui/Bitmap.h
+index 5c7e123af25de5615598d98ec3518638bd5539ee..44d20f293b447f2a5dd5ec1f95e1c70b97eb2d83 100644
+--- a/libs/hwui/hwui/Bitmap.h
++++ b/libs/hwui/hwui/Bitmap.h
+@@ -123,6 +123,10 @@ public:
+ 
+     void getSkBitmap(SkBitmap* outBitmap);
+ 
++    // Like getSkBitmap(), but returns false instead of aborting when the pixels
++    // for a hardware bitmap readback cannot be allocated.
++    bool tryGetSkBitmap(SkBitmap* outBitmap);
++
+     SkBitmap getSkBitmap() {
+         SkBitmap ret;
+         getSkBitmap(&ret);
+diff --git a/libs/hwui/jni/Bitmap.cpp b/libs/hwui/jni/Bitmap.cpp
+index e01c42fadf7f2c7075b16878cb6a81cb56d0eacc..fbf0682a82b886322ba00dcf9391d6cbc5833894 100644
+--- a/libs/hwui/jni/Bitmap.cpp
++++ b/libs/hwui/jni/Bitmap.cpp
+@@ -444,7 +444,11 @@ static jobject Bitmap_copy(JNIEnv* env, jobject, jlong srcHandle, jint dstConfig
+     const Bitmap& original = bitmapHolder->bitmap();
+     const bool hasGainmap = original.hasGainmap();
+     SkBitmap src;
+-    bitmapHolder->getSkBitmap(&src);
++    if (!bitmapHolder->bitmap().tryGetSkBitmap(&src)) {
++        ALOGW("Failed to allocate pixels to copy a %dx%d hardware bitmap", original.width(),
++              original.height());
++        return NULL;
++    }
+     traceSliceBegin("bitmap_copy", original.getId(), src.computeByteSize(), src.width(),
+                     src.height(), 0, -1, getPremulBitmapCreateFlags(isMutable),
+                     (int32_t)original.pixelStorageType());
