@@ -9,6 +9,7 @@ Apply from the Android source root after syncing these revisions:
 | build/make | LineageOS/android_build | 90d006387398ae6899145e6531a304500cfa0f70 |
 | build/soong | LineageOS/android_build_soong | 9e72ec23b268f6f32465968f541fe71495307a10 |
 | frameworks/av | LineageOS/android_frameworks_av | e9b94b960f50279c64a227a2199840d969ff6626 |
+| frameworks/base | LineageOS/android_frameworks_base | d0a4045e5cac94152a46414201e21127eb1a5295 |
 
 ```sh
 git -C art apply ../device/samsung/chagalllte/patches/art/0001-art-Conditionally-remove-version-check-for-memfd_cre.patch
@@ -16,6 +17,24 @@ git -C bootable/deprecated-ota apply ../../device/samsung/chagalllte/patches/boo
 git -C build/make apply ../../device/samsung/chagalllte/patches/build_make/0001-build-Squash-of-allowing-a-device-to-generically-def.patch
 git -C build/soong apply ../../device/samsung/chagalllte/patches/build_soong/0001-gen_build_prop-Let-devices-set-the-displayed-build-n.patch
 git -C frameworks/av apply ../../device/samsung/chagalllte/patches/frameworks_av/0001-codec2-Read-the-ION-usage-properties-outside-the-APE.patch
+git -C frameworks/base apply ../../device/samsung/chagalllte/patches/frameworks_base/0001-CpuMonitorService-Don-t-report-a-WTF-when-CPU-stats-.patch
+git -C frameworks/base apply ../../device/samsung/chagalllte/patches/frameworks_base/0002-hwui-Return-null-from-Bitmap.copy-on-a-failed-readba.patch
+git -C frameworks/base apply ../../device/samsung/chagalllte/patches/frameworks_base/0003-PinnerService-Map-only-the-pinned-part-of-a-file.patch
+git -C frameworks/base apply ../../device/samsung/chagalllte/patches/frameworks_base/0004-Keyguard-Allow-devices-to-skip-the-empty-SIM-attempt.patch
+git -C frameworks/base apply ../../device/samsung/chagalllte/patches/frameworks_base/0005-wm-Optionally-start-the-launch-power-mode-on-activit.patch
+git -C frameworks/base apply ../../device/samsung/chagalllte/patches/frameworks_base/0006-core-Add-a-config-to-read-a-swapped-SIM-by-restartin.patch
+git -C frameworks/base apply ../../device/samsung/chagalllte/patches/frameworks_base/0007-Shell-Allow-skipping-the-edge-extension-of-transitio.patch
+git -C frameworks/base apply ../../device/samsung/chagalllte/patches/frameworks_base/0008-power-Schedule-the-button-backlight-timeout-for-the-.patch
+git -C frameworks/base apply ../../device/samsung/chagalllte/patches/frameworks_base/0009-InputSettingsObserver-Handle-a-change-of-an-unregist.patch
+git -C frameworks/base apply ../../device/samsung/chagalllte/patches/frameworks_base/0010-Not-all-kernel-support-splicing-pipes-or-is-it-socke.patch
+git -C frameworks/base apply ../../device/samsung/chagalllte/patches/frameworks_base/0011-SystemUI-Draw-the-image-wallpaper-into-a-display-siz.patch
+git -C frameworks/base apply ../../device/samsung/chagalllte/patches/frameworks_base/0012-VerityUtils-Skip-fs-verity-calls-where-it-is-unsuppo.patch
+git -C frameworks/base apply ../../device/samsung/chagalllte/patches/frameworks_base/0013-hwui-Do-not-log-a-missing-statx-as-a-font-error.patch
+git -C frameworks/base apply ../../device/samsung/chagalllte/patches/frameworks_base/0014-CachedAppOptimizer-Disable-compaction-without-pidfd-.patch
+git -C frameworks/base apply ../../device/samsung/chagalllte/patches/frameworks_base/0015-SystemUI-Drop-the-cached-wallpaper-colors-when-the-b.patch
+git -C frameworks/base apply ../../device/samsung/chagalllte/patches/frameworks_base/0016-AppWidgetManager-Deliver-updates-while-the-configura.patch
+git -C frameworks/base apply ../../device/samsung/chagalllte/patches/frameworks_base/0017-CpuTimeInStateCollector-Fall-back-to-proc-uid_time_i.patch
+git -C frameworks/base apply ../../device/samsung/chagalllte/patches/frameworks_base/0018-KeyguardUpdateMonitor-Honor-a-fingerprint-lockout-fo.patch
 ```
 
 Do not reapply patches already present in the source tree.

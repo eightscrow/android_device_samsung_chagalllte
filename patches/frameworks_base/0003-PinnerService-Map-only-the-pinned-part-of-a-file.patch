@@ -1,0 +1,80 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:28 +0000
+Subject: PinnerService: Map only the pinned part of a file
+
+Mapping a whole large file only to lock its first pages wastes
+system_server address space on 32-bit devices.
+---
+ .../android/server/pinner/PinnerService.java  | 38 +++++++++++++------
+ 1 file changed, 27 insertions(+), 11 deletions(-)
+
+diff --git a/services/core/java/com/android/server/pinner/PinnerService.java b/services/core/java/com/android/server/pinner/PinnerService.java
+index 5cdedf78a87474a7b4693b09d5ef9352afe6c527..a3538720997c127e9a55b6427d1b83a2d913b6b4 100644
+--- a/services/core/java/com/android/server/pinner/PinnerService.java
++++ b/services/core/java/com/android/server/pinner/PinnerService.java
+@@ -1152,11 +1152,11 @@ public final class PinnerService extends SystemService {
+         try {
+             int openFlags = (OsConstants.O_RDONLY | OsConstants.O_CLOEXEC);
+             fd = Os.open(fileToPin, openFlags, 0);
+-            mapSize = (int) Math.min(Os.fstat(fd).st_size, Integer.MAX_VALUE);
+-            address = Os.mmap(
+-                    0, mapSize, OsConstants.PROT_READ, OsConstants.MAP_SHARED, fd, /*offset=*/0);
++            long fileSize = Math.min(Os.fstat(fd).st_size, Integer.MAX_VALUE);
+ 
+             PinRange pinRange = new PinRange();
++            ArrayList<PinRange> rangesToPin = new ArrayList<>();
++            long pinEnd = 0;
+             long bytesPinned = 0;
+ 
+             // We pin at page granularity, so make sure the limit is page-aligned
+@@ -1167,8 +1167,8 @@ public final class PinnerService extends SystemService {
+             while (bytesPinned < maxBytesToPin && pinRangeSource.read(pinRange)) {
+                 long pinStart = pinRange.start;
+                 long pinLength = pinRange.length;
+-                pinStart = PinnerUtils.clamp(0, pinStart, mapSize);
+-                pinLength = PinnerUtils.clamp(0, pinLength, mapSize - pinStart);
++                pinStart = PinnerUtils.clamp(0, pinStart, fileSize);
++                pinLength = PinnerUtils.clamp(0, pinLength, fileSize - pinStart);
+                 pinLength = Math.min(maxBytesToPin - bytesPinned, pinLength);
+ 
+                 // mlock doesn't require the region to be page-aligned, but we snap the
+@@ -1186,16 +1186,32 @@ public final class PinnerService extends SystemService {
+                 pinLength = PinnerUtils.clamp(0, pinLength, maxBytesToPin - bytesPinned);
+ 
+                 if (pinLength > 0) {
+-                    if (DEBUG) {
+-                        Slog.d(TAG,
+-                                String.format("pinning at %s %s bytes of %s", pinStart, pinLength,
+-                                        fileToPin));
+-                    }
+-                    Os.mlock(address + pinStart, pinLength);
++                    // Both values are clamped to the file size, which fits an int.
++                    PinRange rangeToPin = new PinRange();
++                    rangeToPin.start = (int) pinStart;
++                    rangeToPin.length = (int) pinLength;
++                    rangesToPin.add(rangeToPin);
++                    pinEnd = Math.max(pinEnd, pinStart + pinLength);
+                 }
+                 bytesPinned += pinLength;
+             }
+ 
++            // Map only up to the end of the last pinned page instead of the whole file.
++            mapSize = Math.min(pinEnd, fileSize);
++            if (mapSize > 0) {
++                address = Os.mmap(0, mapSize, OsConstants.PROT_READ, OsConstants.MAP_SHARED, fd,
++                        /*offset=*/0);
++            }
++
++            for (PinRange rangeToPin : rangesToPin) {
++                if (DEBUG) {
++                    Slog.d(TAG,
++                            String.format("pinning at %s %s bytes of %s", rangeToPin.start,
++                                    rangeToPin.length, fileToPin));
++                }
++                Os.mlock(address + rangeToPin.start, rangeToPin.length);
++            }
++
+             PinnedFile pinnedFile = new PinnedFile(address, mapSize, fileToPin, bytesPinned);
+             address = -1; // Ownership transferred
+             return pinnedFile;

@@ -1,0 +1,119 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:32 +0000
+Subject: Shell: Allow skipping the edge extension of transition animations
+
+The edge extension effect makes SurfaceFlinger compose the animating
+window on the GPU for the whole transition.
+ro.sys.shell.edge_extension=false skips it.
+---
+ .../ActivityEmbeddingAnimationAdapter.java           |  6 +++++-
+ .../android/wm/shell/transition/ActivityPlanner.java |  3 ++-
+ .../shell/transition/DefaultTransitionHandler.java   |  4 +++-
+ .../shell/transition/TransitionAnimationHelper.java  | 12 ++++++++++++
+ 4 files changed, 22 insertions(+), 3 deletions(-)
+
+diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/activityembedding/ActivityEmbeddingAnimationAdapter.java b/libs/WindowManager/Shell/src/com/android/wm/shell/activityembedding/ActivityEmbeddingAnimationAdapter.java
+index 26c362611518252b58b91d9aaa64b5c8ad49ef80..6cd5fcc004449c6597f1921e46611d5a1edb339a 100644
+--- a/libs/WindowManager/Shell/src/com/android/wm/shell/activityembedding/ActivityEmbeddingAnimationAdapter.java
++++ b/libs/WindowManager/Shell/src/com/android/wm/shell/activityembedding/ActivityEmbeddingAnimationAdapter.java
+@@ -20,6 +20,8 @@ import static android.graphics.Matrix.MTRANS_X;
+ import static android.graphics.Matrix.MTRANS_Y;
+ import static android.window.TransitionInfo.FLAG_TRANSLUCENT;
+ 
++import static com.android.wm.shell.transition.TransitionAnimationHelper.isEdgeExtensionEnabled;
++
+ import android.annotation.CallSuper;
+ import android.graphics.Point;
+ import android.graphics.Rect;
+@@ -72,6 +74,8 @@ class ActivityEmbeddingAnimationAdapter {
+     @NonNull
+     final Rect mRect = new Rect();
+     private int mOverrideLayer = LAYER_NO_OVERRIDE;
++    /** Read once per animation, since the effect is set on every frame. */
++    private final boolean mEdgeExtensionEnabled = isEdgeExtensionEnabled();
+ 
+     ActivityEmbeddingAnimationAdapter(@NonNull Animation animation,
+             @NonNull TransitionInfo.Change change, @NonNull TransitionInfo.Root root) {
+@@ -147,7 +151,7 @@ class ActivityEmbeddingAnimationAdapter {
+     /** To be overridden by subclasses to adjust the animation surface change. */
+     void onAnimationUpdateInner(@NonNull SurfaceControl.Transaction t) {
+         // Update the surface position and alpha.
+-        if (mAnimation.getExtensionEdges() != 0x0
++        if (mEdgeExtensionEnabled && mAnimation.getExtensionEdges() != 0x0
+                 && !(mChange.hasFlags(FLAG_TRANSLUCENT)
+                 && mChange.getActivityComponent() != null)) {
+             // Extend non-translucent activities
+diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/transition/ActivityPlanner.java b/libs/WindowManager/Shell/src/com/android/wm/shell/transition/ActivityPlanner.java
+index 161d9918c3df75a4d7d602b1e8316e7ec2372854..c957a4b2fa71392b2c2b7a2e470b0eb1723010ab 100644
+--- a/libs/WindowManager/Shell/src/com/android/wm/shell/transition/ActivityPlanner.java
++++ b/libs/WindowManager/Shell/src/com/android/wm/shell/transition/ActivityPlanner.java
+@@ -139,7 +139,8 @@ public class ActivityPlanner implements ITransitionPlanner {
+                     mRoundedContentBounds.forDisplay(change.getEndDisplayId()));
+ 
+             startTransaction.setPosition(change.getLeash(), animRelOffset.x, animRelOffset.y);
+-            if (a.getExtensionEdges() != 0x0
++            if (TransitionAnimationHelper.isEdgeExtensionEnabled()
++                    && a.getExtensionEdges() != 0x0
+                     && (change.hasFlags(FLAG_FILLS_TASK | FLAG_IN_TASK_WITH_EMBEDDED_ACTIVITY))) {
+                 startTransaction.setEdgeExtensionEffect(change.getLeash(),
+                         a.getExtensionEdges());
+diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/transition/DefaultTransitionHandler.java b/libs/WindowManager/Shell/src/com/android/wm/shell/transition/DefaultTransitionHandler.java
+index 89810e0f43a1c64a154019a7cd0a27186fdd5892..a59c0b76d11f63d730498d101fd141db69249915 100644
+--- a/libs/WindowManager/Shell/src/com/android/wm/shell/transition/DefaultTransitionHandler.java
++++ b/libs/WindowManager/Shell/src/com/android/wm/shell/transition/DefaultTransitionHandler.java
+@@ -69,6 +69,7 @@ import static com.android.wm.shell.transition.DefaultSurfaceAnimator.buildWindow
+ import static com.android.wm.shell.transition.TransitionAnimationHelper.getTransitionBackgroundColorIfSet;
+ import static com.android.wm.shell.transition.TransitionAnimationHelper.getTransitionTypeFromInfo;
+ import static com.android.wm.shell.transition.TransitionAnimationHelper.isCoveredByOpaqueFullscreenChange;
++import static com.android.wm.shell.transition.TransitionAnimationHelper.isEdgeExtensionEnabled;
+ import static com.android.wm.shell.transition.TransitionAnimationHelper.loadAttributeAnimation;
+ 
+ import android.animation.ValueAnimator;
+@@ -382,6 +383,7 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
+         final boolean isDreamTransition = TransitionUtil.isDreamTransition(info);
+         final boolean isOnlyTranslucent = isOnlyTranslucent(info);
+         final boolean isActivityLevel = isActivityLevelOnly(info);
++        final boolean edgeExtensionEnabled = isEdgeExtensionEnabled();
+ 
+         // Don't create a background color layer if there is only one change in the transition.
+         // This is to avoid incorrectly occluding other layers when a transition only contains a
+@@ -620,7 +622,7 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
+                     animRelOffset.x = Math.max(animRelOffset.x, change.getEndRelOffset().x);
+                     animRelOffset.y = Math.max(animRelOffset.y, change.getEndRelOffset().y);
+                 }
+-                if (!isTask && a.getExtensionEdges() != 0x0
++                if (!isTask && edgeExtensionEnabled && a.getExtensionEdges() != 0x0
+                         && (change.hasFlags(FLAG_FILLS_TASK
+                         | FLAG_IN_TASK_WITH_EMBEDDED_ACTIVITY))) {
+                     startTransaction.setEdgeExtensionEffect(
+diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/transition/TransitionAnimationHelper.java b/libs/WindowManager/Shell/src/com/android/wm/shell/transition/TransitionAnimationHelper.java
+index fcdd2d5168a49cd5e389ea39af0977fd71760d71..49dea541d5d6966f70a675b538e0cf699dcde0fd 100644
+--- a/libs/WindowManager/Shell/src/com/android/wm/shell/transition/TransitionAnimationHelper.java
++++ b/libs/WindowManager/Shell/src/com/android/wm/shell/transition/TransitionAnimationHelper.java
+@@ -42,6 +42,7 @@ import android.app.WindowConfiguration;
+ import android.graphics.Color;
+ import android.graphics.Insets;
+ import android.graphics.Rect;
++import android.os.SystemProperties;
+ import android.util.SparseArray;
+ import android.view.InsetsSource;
+ import android.view.InsetsState;
+@@ -62,6 +63,17 @@ import com.android.wm.shell.shared.TransitionUtil;
+ /** The helper class that provides methods for adding styles to transition animations. */
+ public class TransitionAnimationHelper {
+ 
++    private static final String EDGE_EXTENSION_PROPERTY = "ro.sys.shell.edge_extension";
++
++    /**
++     * Returns whether transition animations extend the edges of their windows. SurfaceFlinger
++     * composes a layer with an edge extension effect on the GPU for the whole animation; skipping
++     * the effect leaves the uncovered edge empty.
++     */
++    public static boolean isEdgeExtensionEnabled() {
++        return SystemProperties.getBoolean(EDGE_EXTENSION_PROPERTY, true);
++    }
++
+     /** Loads the animation that is defined through attribute id for the given transition. */
+     @Nullable
+     public static Animation loadAttributeAnimation(@WindowManager.TransitionType int type,

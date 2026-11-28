@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:39 +0000
+Subject: CachedAppOptimizer: Disable compaction without pidfd support
+
+Without pidfd_open(2) every compaction parses the process maps and then
+fails, so it costs CPU and frees nothing.
+---
+ .../core/java/com/android/server/am/CachedAppOptimizer.java   | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/services/core/java/com/android/server/am/CachedAppOptimizer.java b/services/core/java/com/android/server/am/CachedAppOptimizer.java
+index 8f0a95e785ee992380737bd29b3027e327b0c6c1..2dcd42d44307a02fedef52de33de6a1a2b01821f 100644
+--- a/services/core/java/com/android/server/am/CachedAppOptimizer.java
++++ b/services/core/java/com/android/server/am/CachedAppOptimizer.java
+@@ -946,8 +946,10 @@ public class CachedAppOptimizer {
+      */
+     @GuardedBy("mPhenotypeFlagLock")
+     private void updateUseCompaction() {
++        // Compaction needs pidfd_open(2) and process_madvise(2).
+         mUseCompaction = DeviceConfig.getBoolean(DeviceConfig.NAMESPACE_ACTIVITY_MANAGER,
+-                    KEY_USE_COMPACTION, DEFAULT_USE_COMPACTION);
++                    KEY_USE_COMPACTION, DEFAULT_USE_COMPACTION)
++                && Process.supportsPidFd();
+ 
+         if (mUseCompaction && mCompactionHandler == null) {
+             if (!mCachedAppOptimizerThread.isAlive()) {

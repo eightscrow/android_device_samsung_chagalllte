@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:43 +0000
+Subject: KeyguardUpdateMonitor: Honor a fingerprint lockout for Class 2
+ sensors
+
+The fingerprint check treats a lockout as blocking only for a Class 3
+sensor. A locked out Class 2 sensor keeps authenticating while face
+unlock is absent or not locked out, every attempt fails at once with
+FINGERPRINT_ERROR_LOCKOUT and showing the bouncer for that error
+restarts it, so keyguard loops until the lockout ends. Treat a
+fingerprint lockout as blocking fingerprint unlock for every class.
+---
+ .../src/com/android/keyguard/KeyguardUpdateMonitor.java     | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java b/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java
+index 2fc69dafed82ec59a675cc908cc85b1921517211..35000fee25dc596a79e1fdf9111a489362fd8b9a 100644
+--- a/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java
++++ b/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java
+@@ -1624,7 +1624,11 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
+             @NonNull BiometricSourceType biometricSourceType) {
+         switch (biometricSourceType) {
+             case FINGERPRINT:
+-                return isUnlockingWithBiometricAllowed(isFingerprintClass3());
++                // The generic check blocks a locked out fingerprint only for a Class 3 sensor.
++                // A locked out Class 2 sensor fails every attempt at once, and the error handling
++                // restarts authentication, which loops until the lockout ends.
++                return !isFingerprintLockedOut()
++                        && isUnlockingWithBiometricAllowed(isFingerprintClass3());
+             case FACE:
+                 return getFaceAuthInteractor() != null
+                         && isUnlockingWithBiometricAllowed(
