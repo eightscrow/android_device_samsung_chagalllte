@@ -33,11 +33,9 @@ PRODUCT_PACKAGES += \
 
 # Radio
 PRODUCT_PACKAGES += \
-    libprotobuf-cpp-full \
     libxml2 \
     rild \
     libril \
-    libreference-ril \
     android.hardware.radio@1.0 \
     android.hardware.radio.deprecated@1.0
 
