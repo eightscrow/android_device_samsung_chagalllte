@@ -16,6 +16,7 @@ Apply from the Android source root after syncing these revisions:
 | hardware/samsung_slsi/exynos | LineageOS/android_hardware_samsung_slsi_exynos | fb9857c5aa8923cc043b8f8a91bd24339c4bf528 |
 | hardware/samsung_slsi/exynos5420 | exynos5420/android_hardware_samsung_slsi_exynos5420 | 3058e274d99531967f68eaa1f2569616db518e3e |
 | hardware/samsung_slsi/openmax | LineageOS/android_hardware_samsung_slsi_openmax | b892486ae1af02c321fdb76dec38715f53f06905 |
+| packages/apps/Launcher3 | LineageOS/android_packages_apps_Launcher3 | 3e0e4f1955992788768547ae2c4115537bc957a6 |
 
 ```sh
 git -C art am ../device/samsung/chagalllte/patches/art/0001-art-Conditionally-remove-version-check-for-memfd_cre.patch
@@ -68,6 +69,11 @@ git -C hardware/samsung_slsi/openmax am ../../../device/samsung/chagalllte/patch
 git -C hardware/samsung_slsi/openmax am ../../../device/samsung/chagalllte/patches/hardware_samsung_slsi_openmax/0003-exynos_omx-Enable-dynamic-output-buffers-for-the-AVC.patch
 git -C hardware/samsung_slsi/openmax am ../../../device/samsung/chagalllte/patches/hardware_samsung_slsi_openmax/0004-openmax-Take-the-kernel-headers-from-generated_kerne.patch
 git -C hardware/samsung_slsi/openmax am ../../../device/samsung/chagalllte/patches/hardware_samsung_slsi_openmax/0005-openmax-Install-the-OMX-core-and-components-to-vendo.patch
+git -C packages/apps/Launcher3 am ../../../device/samsung/chagalllte/patches/packages_apps_Launcher3/0001-Taskbar-Do-not-restart-the-shade-animation-for-an-un.patch
+git -C packages/apps/Launcher3 am ../../../device/samsung/chagalllte/patches/packages_apps_Launcher3/0002-Taskbar-Skip-identical-navigation-button-tints.patch
+git -C packages/apps/Launcher3 am ../../../device/samsung/chagalllte/patches/packages_apps_Launcher3/0003-Taskbar-Sample-behind-the-stashed-handle-only-while-.patch
+git -C packages/apps/Launcher3 am ../../../device/samsung/chagalllte/patches/packages_apps_Launcher3/0004-Launcher3-Allow-a-simpler-return-home-animation.patch
+git -C packages/apps/Launcher3 am ../../../device/samsung/chagalllte/patches/packages_apps_Launcher3/0005-Taskbar-Skip-the-rotation-rebuild-of-a-taskbar-built.patch
 ```
 
 Do not reapply patches already present in the source tree.

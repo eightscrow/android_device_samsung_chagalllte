@@ -1,0 +1,133 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:14 +0000
+Subject: Taskbar: Sample behind the stashed handle only while it is visible
+
+Region sampling renders the area behind the handle on the GPU every
+100 ms, also while alpha or a transparent taskbar window hides the
+handle. Follow the handle's effective visibility and ignore results
+that arrive after stopping.
+---
+ .../taskbar/StashedHandleViewController.java  | 51 ++++++++++++++-----
+ .../taskbar/TaskbarDragLayerController.java   |  3 ++
+ 2 files changed, 42 insertions(+), 12 deletions(-)
+
+diff --git a/quickstep/src/com/android/launcher3/taskbar/StashedHandleViewController.java b/quickstep/src/com/android/launcher3/taskbar/StashedHandleViewController.java
+index 2bb3ae33003cb684095b28de784c8f4c3c29f672..32b83c6fd9732b7f8b9473c4d9c7ead18c4d2b0c 100644
+--- a/quickstep/src/com/android/launcher3/taskbar/StashedHandleViewController.java
++++ b/quickstep/src/com/android/launcher3/taskbar/StashedHandleViewController.java
+@@ -117,6 +117,8 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
+     private boolean mIsLumaSamplingEnabled;
+     private boolean mIsAppTransitionPending;
+     private boolean mTaskbarHidden;
++    // Whether the region sampler is running for a visible handle.
++    private boolean mSamplingActive;
+ 
+     private float mTranslationYForSwipe;
+     private float mTranslationYForStash;
+@@ -127,7 +129,14 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
+         mActivityRef = new WeakReference<>(activity);
+         mPrefs = LauncherPrefs.get(activity);
+         mStashedHandleView = stashedHandleView;
+-        mTaskbarStashedHandleAlpha = new MultiValueAlpha(mStashedHandleView, NUM_ALPHA_CHANNELS);
++        mTaskbarStashedHandleAlpha = new MultiValueAlpha(mStashedHandleView, NUM_ALPHA_CHANNELS) {
++            @Override
++            protected void apply(float value) {
++                super.apply(value);
++                // Hiding the handle (home disabled, assistant, dreaming...) stops sampling.
++                updateSamplingState();
++            }
++        };
+         mTaskbarStashedHandleAlpha.setUpdateVisibility(true);
+         mStashedHandleView.updateHandleColor(
+                 mPrefs.get(STASHED_HANDLE_REGION_IS_DARK), false /* animate */);
+@@ -222,6 +231,9 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
+                 new RegionSamplingHelper.SamplingCallback() {
+                     @Override
+                     public void onRegionDarknessChanged(boolean isRegionDark) {
++                        if (!mSamplingActive) {
++                            return;
++                        }
+                         mStashedHandleView.updateHandleColor(isRegionDark, true /* animate */);
+                         mPrefs.put(STASHED_HANDLE_REGION_IS_DARK, isRegionDark);
+                     }
+@@ -235,6 +247,7 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
+ 
+ 
+     public void onDestroy() {
++        mSamplingActive = false;
+         if (mRegionSamplingHelper != null) {
+             mRegionSamplingHelper.stopAndDestroy();
+         }
+@@ -320,9 +333,13 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
+         if (mRegionSamplingHelper == null) {
+             return;
+         }
+-
+-        updateRegionSamplingWindowVisibility();
+-        if (shouldSample()) {
++        final boolean sample = shouldSample();
++        if (sample == mSamplingActive) {
++            return;
++        }
++        mSamplingActive = sample;
++        mRegionSamplingHelper.setWindowVisible(sample);
++        if (sample) {
+             mStashedHandleView.updateSampledRegion(mStashedHandleBounds);
+             mRegionSamplingHelper.start(mStashedHandleView.getSampledRegion());
+         } else {
+@@ -330,8 +347,24 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
+         }
+     }
+ 
++    /**
++     * Sample the region behind the handle only while the handle can be seen; each sample
++     * renders the region on the GPU.
++     */
+     private boolean shouldSample() {
+-        return mIsStashed && mIsLumaSamplingEnabled && !mIsAppTransitionPending;
++        if (!mIsStashed || !mIsLumaSamplingEnabled || mIsAppTransitionPending || mTaskbarHidden
++                || mStashedHandleView.getVisibility() != View.VISIBLE
++                || mStashedHandleView.getAlpha() <= 0f) {
++            return false;
++        }
++        TaskbarActivityContext activity = mActivityRef.get();
++        return activity == null || activity.getDragLayer() == null
++                || activity.getDragLayer().getAlpha() > 0f;
++    }
++
++    /** Called when the alpha of the whole taskbar window changes. */
++    public void onTaskbarAlphaChanged() {
++        updateSamplingState();
+     }
+ 
+     protected void updateStashedHandleHintScale() {
+@@ -369,13 +402,7 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
+ 
+     public void updateStateForSysuiFlags(@SystemUiStateFlags long systemUiStateFlags) {
+         mTaskbarHidden = (systemUiStateFlags & SYSUI_STATE_NAV_BAR_HIDDEN) != 0;
+-        updateRegionSamplingWindowVisibility();
+-    }
+-
+-    private void updateRegionSamplingWindowVisibility() {
+-        if (mRegionSamplingHelper != null) {
+-            mRegionSamplingHelper.setWindowVisible(shouldSample() && !mTaskbarHidden);
+-        }
++        updateSamplingState();
+     }
+ 
+     public boolean isStashedHandleVisible() {
+diff --git a/quickstep/src/com/android/launcher3/taskbar/TaskbarDragLayerController.java b/quickstep/src/com/android/launcher3/taskbar/TaskbarDragLayerController.java
+index e88facc1615727610dc7c476dd720419eb0c30b4..927d04573d81f298936841c96b5dd4139bcb460d 100644
+--- a/quickstep/src/com/android/launcher3/taskbar/TaskbarDragLayerController.java
++++ b/quickstep/src/com/android/launcher3/taskbar/TaskbarDragLayerController.java
+@@ -280,6 +280,9 @@ public class TaskbarDragLayerController implements TaskbarControllers.LoggableTa
+ 
+     private void updateTaskbarAlpha() {
+         mTaskbarDragLayer.setAlpha(mTaskbarAlpha.value);
++        if (mControllers != null) {
++            mControllers.stashedHandleViewController.onTaskbarAlphaChanged();
++        }
+     }
+ 
+     @Override

@@ -1,0 +1,46 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:16 +0000
+Subject: Taskbar: Skip the rotation rebuild of a taskbar built for that
+ rotation
+
+A rotation rebuilds the taskbar from the configuration change and a
+second time from the display change listener, while the rotation
+animation waits for the launcher to draw. Ignore a rotation-only
+display change when the current taskbar was built for that rotation.
+---
+ .../launcher3/taskbar/PerDisplayTaskbarResource.kt | 14 +++++++++++++-
+ 1 file changed, 13 insertions(+), 1 deletion(-)
+
+diff --git a/quickstep/src/com/android/launcher3/taskbar/PerDisplayTaskbarResource.kt b/quickstep/src/com/android/launcher3/taskbar/PerDisplayTaskbarResource.kt
+index 63a3ed46a22bf5c2619d2dbabaa09e8012beee21..0edcea7a16cc9a6af859d0e32c1b08f2f8e8faee 100644
+--- a/quickstep/src/com/android/launcher3/taskbar/PerDisplayTaskbarResource.kt
++++ b/quickstep/src/com/android/launcher3/taskbar/PerDisplayTaskbarResource.kt
+@@ -169,7 +169,15 @@ class PerDisplayTaskbarResource(
+         displayChangeSafeClosable =
+             windowContext.appComponent.displayController.getListenable(displayId)?.forEachChange(
+                 getTaskbarUiThread()
+-            ) { _, flags ->
++            ) { info, flags ->
++                if (
++                    flags == LauncherDisplayInfo.CHANGE_ROTATION &&
++                        isBuiltForRotation(info.rotation)
++                ) {
++                    // The configuration change of the same rotation already rebuilt the taskbar.
++                    debugMsg("onDisplayInfoChanged: taskbar already built for rotation")
++                    return@forEachChange
++                }
+                 if ((flags and LauncherDisplayInfo.CHANGE_DENSITY) != 0) {
+                     debugMsg("onDisplayInfoChanged: Display density changed")
+                 }
+@@ -189,6 +197,10 @@ class PerDisplayTaskbarResource(
+             }
+     }
+ 
++    private fun isBuiltForRotation(rotation: Int): Boolean =
++        !isExternalDisplay &&
++            taskbar?.deviceProfile?.deviceProperties?.rotationHint == rotation
++
+     private fun removeExistingTaskbar() {
+         taskbar?.onDestroy()
+         taskbar = null
