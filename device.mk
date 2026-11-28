@@ -19,6 +19,10 @@ LOCAL_PATH := device/samsung/chagalllte
 
 DEVICE_PACKAGE_OVERLAYS += $(LOCAL_PATH)/overlay
 
+# Compile all of Settings, not only its profile
+PRODUCT_DEXPREOPT_SPEED_APPS += \
+    Settings
+
 # GPS
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/gps/gps.xml:$(TARGET_COPY_OUT_VENDOR)/etc/gps.xml
