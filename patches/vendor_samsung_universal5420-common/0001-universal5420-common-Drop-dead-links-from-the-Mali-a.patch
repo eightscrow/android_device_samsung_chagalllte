@@ -1,0 +1,79 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:45 +0000
+Subject: universal5420-common: Drop dead links from the Mali and LVVE blobs
+
+Applied with patchelf 0.9 as extract-files.sh in
+device/samsung/universal5420-common does.
+---
+ proprietary/vendor/lib/egl/libGLES_mali.so  | Bin 26858432 -> 26858432 bytes
+ proprietary/vendor/lib/soundfx/liblvverx.so | Bin 376328 -> 376328 bytes
+ proprietary/vendor/lib/soundfx/liblvvetx.so | Bin 396580 -> 396580 bytes
+ 3 files changed, 0 insertions(+), 0 deletions(-)
+
+diff --git a/proprietary/vendor/lib/egl/libGLES_mali.so b/proprietary/vendor/lib/egl/libGLES_mali.so
+index 860898a5a59142f9917dcad28f5e05a9796d03b2..b1ac3102240f73b43935eabdc488c32f6a197fb2 100644
+GIT binary patch
+delta 1021
+zcmX@G{5cN@H?%OeFtsqZu(YtYu(hzaaI|o?aJ6u^@U-x@@U`%_2($>c2(<{eh_r~d
+zh_#5fNVG_{NVQ0}$h63|$hF9~D6}ZHD77fJsI;iIsI{oKXtZdyXtij!=(Omz=(Xs#
+z7_=C+7_}I;n6#L-n6;R<ShQHSShZNU*tFQT*tOWVIJ7vnIJG#pxU{&oxV5;qc(i!7
+zc(r)9__X-8__g@A1hfRU1hoXWgtUaVgtdgXM6^V<M72b>#I(e=#I?k?B(x;9B()^B
+zq_m{Aq_w2CWVB?qWVK|s<h10r<hA6t6ton!6txt$l(dw#l(m$%RJ2sKRJByM)U?#L
+z)V0*NG_*9fG_^Fhw6wIgw6(OibhLD~bhUK1^tAN0^tJT2OlX<dGO1;9%aoR>Ez?@2
+zx6Ejn*)pqTcFUZWxh?Zr=C>?pS=h3uWpT@rmZdGrT9&u0Xj$2^s%3S{nwGUK>sr>g
+zY-riovZ-Zr%a)d{E!$eQx9n)y*|Mu;cgvoZy)FA%_O~2pIoNWj<#5Z9mZL4lT8_7z
+zXgS$(s^xUcnU=FH=UUFUTxhx2a;fEV%axX^E!SGEx7=vC*>bDpcFUcXyDj%x?zcQ>
+zdD!x(<#EfCmZvSxTAsJOXnEQ4s^xXdo0hjN?^@osd}#UD@~P!>%a@j~E#F$cxBO`N
+z+48I9cgvrazb*e-{&z6;Ff#TqG4?Ps_OLMaurl_rG4`-C_HZ!va5DCAG4^mX_V6(F
+z@G|!BG4}8?_6RWc2r~8vG4=>E_J}a{h%)wwG4_Zv_DC@HNHX?FG4@C^_Q){y$TIfG
+zG4{wa_9!s+C^GgaG4?1k_NXxSs517bG4`l4_GmEnXfpO_G4^OP_UJJ7=rZ=`G4|*)
+z_82hs7&7)4G4>cU_LwmCm@@X5G4_}<_E<3XSTgolG4@z9_Si7?*fRFmG4|Lq_Bb&1
+zI5PG)G4?n!_P8+ixH9&*G4{AK_INP%crx~QG4^;f_V_UN_%inRG4}W~_5?8Y1Tyvn
+zG4=#A_JlC@gfjMoG4_Nr_CzrDL^Ae7G4@0=_QWvu#4`58G4{kW_9QU&Br^6SG4>=g
+z_M|ZOq%!uTG4`Z0_GB>jWHR<-G4^CL_T(`3<TCc;G4|v$_7pJo6f*V{G4>QQ_LMO8
+zlrr{|G4_-*_Ea$TR5JEdG4@n5_S7);)H3$eG4|9m_B1f|G&1%yG4?bw_Ovkev@-Uz
+zG4`}G_H;1zbTamIG4^yb_Vh6J^fLDJG4}K`_Do>xnaJ2PiLqxgW6u=Eo~evI(-?cE
+zGwzwecqCu&*>OPzMg|6kL%a-NnqmIi{27e<=N~A~WR&P%Q!s;Z|C)lCj3UVZxAB<E
+
+delta 1039
+zcmX@G{5cN@H?%OeFtsqZu(YtYu(hzaaI|o?aJ6u^@U-x@@U`%_2($>c2(<{eh_r~d
+zh_#5fNVG_{NVQ0}$h63|$hF9~D6}ZHD77fJsI;iIsI{oKXtZdyXtij!=(Omz=(Xs#
+z7_=C+7_}I;n6#L-n6;R<ShQHSShZNU*tFQT*tOWVIJ7vnIJG#pxU{&oxV5;qc(i!7
+zc(r)9__X-8__g@A1hfRU1hoXWgtUaVgtdgXM6^V<M72b>#I(e=#I?k?B(x;9B()^B
+zq_m{Aq_w2CWVB?qWVK|s<h10r<hA6t6ton!6txt$l(dw#l(m$%RJ2sKRJByM)U?#L
+z)V0*NG_*9fG_^Fhw6wIgw6(OibhLD~bhUK1^tAN0^tJT2OlX<dGO1;9%aoR>Ez?@2
+zx6Ejn*)pqTcFUZWxh?Zr=C>?pS=h3uWpT@rmZdGrT9&u0Xj$2^s%3S{nwGUK>sr>g
+zY-riovZ-Zr%a)d{E!$eQx9n)y*|Mu;cgvoZy)FA%_O~2pIoNWj<#5Z9mZL4lT8_7z
+zXgS$(s^xUcnU=FH=UUFUTxhx2a;fEV%axX^E!SGEx7=vC*>bDpcFUcXyDj%x?zcQ>
+zdD!x(<#EfCmZvSxTAsJOXnEQ4s^xXdo0hjN?^@osd}#UD@~P!>%a@j~E#F$cxBO`N
+z+48I9cgvrazb*e-{&z6;Ff#TqG4?Ps_OLMaurl_rG4`-C_HZ!va5DCAG4^mX_V6(F
+z@G|!BG4}8?_6RWc2r~8vG4=>E_J}a{h%)wwG4_Zv_DC@HNHX?FG4@C^_Q){y$TIfG
+zG4{wa_9!s+C^GgaG4?1k_NXxSs517bG4`l4_GmEnXfpO_G4^OP_UJJ7=rZ=`G4|*)
+z_82hs7&7)4G4>cU_LwmCm@@X5G4_}<_E<3XSTgolG4@z9_Si7?*fRFmG4|Lq_Bb&1
+zI5PG)G4?n!_P8+ixH9&*G4{AK_INP%crx~QG4^;f_V_UN_%inRG4}W~_5?8Y1Tyvn
+zG4=#A_JlC@gfjMoG4_Nr_CzrDL^Ae7G4@0=_QWvu#4`58G4{kW_9QU&Br^6SG4>=g
+z_M|ZOq%!uTG4`Z0_GB>jWHR<-G4^CL_T(`3<TCc;G4|v$_7pJo6f*V{G4>QQ_LMO8
+zlrr{|G4_-*_Ea$TR5JEdG4@n5_S7);)H3$eG4|9m_B1f|G&1%yG4?bw_Ovkev@-Uz
+zG4`}G_H;1zbTamIG4^yb_Vh6J^fLDJG4}K`_Do>xnaJ2PiLqxgW6u=Eo~evI(-?cE
+zGwzwecqCu*?r}i|Mg|6kXHfbxls?4E02XIB0g>mQe>Hyw<Np3N1v41;uPK<xD3S~S
+DDN>r=
+
+diff --git a/proprietary/vendor/lib/soundfx/liblvverx.so b/proprietary/vendor/lib/soundfx/liblvverx.so
+index 875d2cc4f4c6c3390963533eb647940a3b8e9b03..c8cbc7c773c9f26aa2b5fa499619449dbe9a465c 100644
+GIT binary patch
+delta 34
+qcmeD9Bi8Xptf7Umg{g(Pg=Gt?$hzq=>sU)BfAHhjK4Bee1wR1vR}Fpu
+
+delta 32
+ocmeD9Bi8Xptf7Umg{g(Pg=Gt?$U4T7>AdS$tG7>B$6CP;0MeZd5&!@I
+
+diff --git a/proprietary/vendor/lib/soundfx/liblvvetx.so b/proprietary/vendor/lib/soundfx/liblvvetx.so
+index c12729a2ba69eee5e305ff3dbc577fb90695f68d..459c3aca1e7deb96ff8901cc54dbac78313ef0ef 100644
+GIT binary patch
+delta 34
+qcmZ27OJd0^iG~)&7N!>F7M3lnBLAk#{9`Sd{2+{D`-Fe2Q}_Vx1`YWD
+
+delta 32
+ocmZ27OJd0^iG~)&7N!>F7M3lnBL5h7Pv`x|TD^V3Kh`OH0M8%{+yDRo
+
