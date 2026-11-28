@@ -51,6 +51,8 @@ PRODUCT_SOONG_NAMESPACES += \
 
 # Radio
 PRODUCT_PACKAGES += \
+    libnetutils.vendor \
+    libsqlite.vendor \
     libxml2 \
     rild-samsung \
     libril-samsung \
