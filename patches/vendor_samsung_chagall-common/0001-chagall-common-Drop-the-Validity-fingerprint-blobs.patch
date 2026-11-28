@@ -1,0 +1,90 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:42 +0000
+Subject: chagall-common: Drop the Validity fingerprint blobs
+
+The vendor files follow proprietary-files.txt of
+device/samsung/chagall-common, which does not list the Validity service
+and its libraries.
+---
+ chagall-common-vendor.mk                      |   6 ------
+ proprietary/vendor/bin/vcsFPService           | Bin 245040 -> 0 bytes
+ proprietary/vendor/lib/libfpasmtztransport.so | Bin 7064 -> 0 bytes
+ proprietary/vendor/lib/libvalAuth.so          | Bin 360740 -> 0 bytes
+ proprietary/vendor/lib/libvcsfp.so            | Bin 50684 -> 0 bytes
+ proprietary/vendor/lib/libvfmClient.so        | Bin 183832 -> 0 bytes
+ proprietary/vendor/lib/libvfmtztransport.so   | Bin 39888 -> 0 bytes
+ 7 files changed, 6 deletions(-)
+ delete mode 100755 proprietary/vendor/bin/vcsFPService
+ delete mode 100644 proprietary/vendor/lib/libfpasmtztransport.so
+ delete mode 100644 proprietary/vendor/lib/libvalAuth.so
+ delete mode 100644 proprietary/vendor/lib/libvcsfp.so
+ delete mode 100644 proprietary/vendor/lib/libvfmClient.so
+ delete mode 100644 proprietary/vendor/lib/libvfmtztransport.so
+
+diff --git a/chagall-common-vendor.mk b/chagall-common-vendor.mk
+index 36ca6158db82e402ecd708cf0b316a63f4171808..02af6d833763428deb2e453984508b0e54782922 100644
+--- a/chagall-common-vendor.mk
++++ b/chagall-common-vendor.mk
+@@ -34,7 +34,6 @@ PRODUCT_COPY_FILES += \
+     vendor/samsung/chagall-common/proprietary/vendor/app/mcRegistry/ffffffffd0000000000000000000000a.tlbin:$(TARGET_COPY_OUT_VENDOR)/app/mcRegistry/ffffffffd0000000000000000000000a.tlbin \
+     vendor/samsung/chagall-common/proprietary/vendor/app/mcRegistry/ffffffffd0000000000000000000000e.tlbin:$(TARGET_COPY_OUT_VENDOR)/app/mcRegistry/ffffffffd0000000000000000000000e.tlbin \
+     vendor/samsung/chagall-common/proprietary/vendor/app/mcRegistry/fffffffff0000000000000000000001e.tlbin:$(TARGET_COPY_OUT_VENDOR)/app/mcRegistry/fffffffff0000000000000000000001e.tlbin \
+-    vendor/samsung/chagall-common/proprietary/vendor/bin/vcsFPService:$(TARGET_COPY_OUT_VENDOR)/bin/vcsFPService \
+     vendor/samsung/chagall-common/proprietary/etc/PARAM.ini:$(TARGET_COPY_OUT_SYSTEM)/etc/PARAM.ini \
+     vendor/samsung/chagall-common/proprietary/etc/PDC.ini:$(TARGET_COPY_OUT_SYSTEM)/etc/PDC.ini \
+     vendor/samsung/chagall-common/proprietary/etc/wifi/bcmdhd_apsta.bin:$(TARGET_COPY_OUT_SYSTEM)/etc/wifi/bcmdhd_apsta.bin \
+@@ -55,11 +54,6 @@ PRODUCT_COPY_FILES += \
+     vendor/samsung/chagall-common/proprietary/etc/wifi/nvram_net.txt_4354_a0:$(TARGET_COPY_OUT_SYSTEM)/etc/wifi/nvram_net.txt_4354_a0 \
+     vendor/samsung/chagall-common/proprietary/etc/wifi/nvram_net.txt_4354_a1:$(TARGET_COPY_OUT_SYSTEM)/etc/wifi/nvram_net.txt_4354_a1 \
+     vendor/samsung/chagall-common/proprietary/vendor/lib/libak09911c.so:$(TARGET_COPY_OUT_VENDOR)/lib/libak09911c.so \
+-    vendor/samsung/chagall-common/proprietary/vendor/lib/libfpasmtztransport.so:$(TARGET_COPY_OUT_VENDOR)/lib/libfpasmtztransport.so \
+-    vendor/samsung/chagall-common/proprietary/vendor/lib/libvalAuth.so:$(TARGET_COPY_OUT_VENDOR)/lib/libvalAuth.so \
+-    vendor/samsung/chagall-common/proprietary/vendor/lib/libvcsfp.so:$(TARGET_COPY_OUT_VENDOR)/lib/libvcsfp.so \
+-    vendor/samsung/chagall-common/proprietary/vendor/lib/libvfmClient.so:$(TARGET_COPY_OUT_VENDOR)/lib/libvfmClient.so \
+-    vendor/samsung/chagall-common/proprietary/vendor/lib/libvfmtztransport.so:$(TARGET_COPY_OUT_VENDOR)/lib/libvfmtztransport.so \
+     vendor/samsung/chagall-common/proprietary/vendor/firmware/fimc_is_fw2_IMX134_EEPROM.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/fimc_is_fw2_IMX134_EEPROM.bin \
+     vendor/samsung/chagall-common/proprietary/vendor/firmware/setfile_6b2_eeprom.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/setfile_6b2_eeprom.bin \
+     vendor/samsung/chagall-common/proprietary/vendor/firmware/setfile_imx134_eeprom.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/setfile_imx134_eeprom.bin
+diff --git a/proprietary/vendor/bin/vcsFPService b/proprietary/vendor/bin/vcsFPService
+deleted file mode 100755
+index 1c5508e95c8696a5b75039a0a03e8d5e5541e016..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+diff --git a/proprietary/vendor/lib/libfpasmtztransport.so b/proprietary/vendor/lib/libfpasmtztransport.so
+deleted file mode 100644
+index 5a343ff055a8d0b744da6911aa2a7697fad28463..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+diff --git a/proprietary/vendor/lib/libvalAuth.so b/proprietary/vendor/lib/libvalAuth.so
+deleted file mode 100644
+index 43f24d57c2adac6c5e18a423cce672dc783058ca..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+diff --git a/proprietary/vendor/lib/libvcsfp.so b/proprietary/vendor/lib/libvcsfp.so
+deleted file mode 100644
+index fe2f6306dc08e92059e8f392074af53ee1196406..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+diff --git a/proprietary/vendor/lib/libvfmClient.so b/proprietary/vendor/lib/libvfmClient.so
+deleted file mode 100644
+index d5ecc6f01552cc0c7d93bb474c6a684abfd42f52..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+diff --git a/proprietary/vendor/lib/libvfmtztransport.so b/proprietary/vendor/lib/libvfmtztransport.so
+deleted file mode 100644
+index f5354cabd8b9efeb32d8773167b61cfab8ff74ae..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
