@@ -12,6 +12,7 @@ Apply from the Android source root after syncing these revisions:
 | frameworks/base | LineageOS/android_frameworks_base | d0a4045e5cac94152a46414201e21127eb1a5295 |
 | frameworks/native | LineageOS/android_frameworks_native | a96adf2c6e62dbb22299cd83bbb9ea4bc569e985 |
 | frameworks/opt/telephony | LineageOS/android_frameworks_opt_telephony | 3e3411c08a55b32f42dd5d7cbcd10bc33c12f705 |
+| hardware/lineage/interfaces | LineageOS/android_hardware_lineage_interfaces | 4f6225db0d3c8cda1f59641fe0d7e53bd5e6449a |
 
 ```sh
 git -C art apply ../device/samsung/chagalllte/patches/art/0001-art-Conditionally-remove-version-check-for-memfd_cre.patch
@@ -45,6 +46,10 @@ git -C frameworks/opt/telephony apply ../../../device/samsung/chagalllte/patches
 git -C frameworks/opt/telephony apply ../../../device/samsung/chagalllte/patches/frameworks_opt_telephony/0002-PhoneSwitcher-Publish-the-data-subscription-on-singl.patch
 git -C frameworks/opt/telephony apply ../../../device/samsung/chagalllte/patches/frameworks_opt_telephony/0003-UiccSlot-Offer-a-radio-restart-after-a-SIM-swap-when.patch
 git -C frameworks/opt/telephony apply ../../../device/samsung/chagalllte/patches/frameworks_opt_telephony/0004-RadioResponse-Treat-a-blank-IRadio-1.4-ICCID-as-unkn.patch
+git -C hardware/lineage/interfaces apply ../../../device/samsung/chagalllte/patches/hardware_lineage_interfaces/0001-radio-1.4-legacy-Answer-the-requests-that-a-1.0-back.patch
+git -C hardware/lineage/interfaces apply ../../../device/samsung/chagalllte/patches/hardware_lineage_interfaces/0002-radio-1.4-legacy-Place-emergency-calls-through-the-1.patch
+git -C hardware/lineage/interfaces apply ../../../device/samsung/chagalllte/patches/hardware_lineage_interfaces/0003-radio-1.4-legacy-Find-the-backend-under-its-own-inst.patch
+git -C hardware/lineage/interfaces apply ../../../device/samsung/chagalllte/patches/hardware_lineage_interfaces/0004-radio-1.4-legacy-Serve-AIDL-IRadioConfig-for-a-singl.patch
 ```
 
 Do not reapply patches already present in the source tree.

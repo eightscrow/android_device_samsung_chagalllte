@@ -1,0 +1,71 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:54 +0000
+Subject: radio: 1.4-legacy: Find the backend under its own instance when
+ declared
+
+The slotN registration of this service also covers IRadio 1.0 and
+replaces a backend registered as slotN, so the wrapper could not find
+the backend after a restart of its own.
+---
+ radio/1.4/legacy/service.cpp | 26 +++++++++++++++++++++++++-
+ 1 file changed, 25 insertions(+), 1 deletion(-)
+
+diff --git a/radio/1.4/legacy/service.cpp b/radio/1.4/legacy/service.cpp
+index 460abbde3c294130c99a24844b88661618c19734..2a71c7a85d86e967e2f01ba8e1a33f84bd334eba 100644
+--- a/radio/1.4/legacy/service.cpp
++++ b/radio/1.4/legacy/service.cpp
+@@ -7,7 +7,9 @@
+ #define LOG_TAG "android.hardware.radio@1.4-service.legacy"
+ 
+ #include <android-base/logging.h>
++#include <android/hidl/manager/1.0/IServiceManager.h>
+ #include <hidl/HidlTransportSupport.h>
++#include <hidl/ServiceManagement.h>
+ 
+ #include "Radio.h"
+ #include "hidl-utils.h"
+@@ -18,7 +20,9 @@ using namespace android::hardware::radio;
+ using namespace android::hardware::hidl_utils;
+ 
+ using android::hardware::configureRpcThreadpool;
++using android::hardware::defaultServiceManager;
+ using android::hardware::joinRpcThreadpool;
++using android::hidl::manager::V1_0::IServiceManager;
+ 
+ using android::hardware::radio::implementation::Radio;
+ 
+@@ -28,12 +32,32 @@ using android::status_t;
+ 
+ #define MAX_SLOT_ID 4
+ 
++// The registration of this service as slotN covers every IRadio version, so
++// it replaces a 1.0 backend registered as slotN, and this service could not
++// find the backend after a restart of its own. A backend that the
++// device declares as slotN-backend keeps its own registration.
++static std::string getBackendInstance(int slotId) {
++    std::string slot = "slot" + std::to_string(slotId);
++    std::string backend = slot + "-backend";
++
++    auto manager = defaultServiceManager();
++    if (manager != nullptr) {
++        auto transport = manager->getTransport(V1_0::IRadio::descriptor, backend);
++        if (transport.isOk() && static_cast<IServiceManager::Transport>(transport) ==
++                                        IServiceManager::Transport::HWBINDER) {
++            return backend;
++        }
++    }
++
++    return slot;
++}
++
+ int main() {
+     // Note: Starts from slot 1
+     std::map<int, sp<V1_4::IRadio>> slotIdToRadio;
+ 
+     for (int slotId = 1; slotId <= MAX_SLOT_ID; slotId++) {
+-        sp<V1_0::IRadio> realRadio = V1_0::IRadio::getService("slot" + std::to_string(slotId));
++        sp<V1_0::IRadio> realRadio = V1_0::IRadio::getService(getBackendInstance(slotId));
+         if (realRadio == nullptr) {
+             LOG(INFO) << "Cannot get radio service for slot " << slotId;
+ 
