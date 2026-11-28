@@ -66,6 +66,8 @@ $(call soong_config_set,samsungVars,modem_type,$(BOARD_MODEM_TYPE))
 $(call soong_config_set_bool,samsungVars,ril_legacy_gw_signal,true)
 # The RIL reports an off-link gateway for the /32 rmnet address
 $(call soong_config_set_bool,samsungVars,ril_point_to_point_data,true)
+# The RIL leaves out the plus of an international SMSC
+$(call soong_config_set_bool,samsungVars,ril_smsc_international_plus,true)
 # IRadio 1.0 as slot1-backend, under android.hardware.radio@1.4-service.legacy
 $(call soong_config_set_bool,samsungVars,ril_radio_backend_instance,true)
 
