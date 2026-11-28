@@ -40,3 +40,8 @@ PRODUCT_SYSTEM_PROPERTIES += \
 # WindowManager Shell
 PRODUCT_SYSTEM_PROPERTIES += \
     ro.sys.shell.edge_extension=false
+
+# System server statistics
+PRODUCT_SYSTEM_PROPERTIES += \
+    debug.sys.looper_stats_enabled=false \
+    persist.sys.binder_calls_detailed_tracking=0
