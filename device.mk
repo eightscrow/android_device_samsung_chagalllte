@@ -43,6 +43,7 @@ PRODUCT_PACKAGES += \
 
 # Shims
 PRODUCT_PACKAGES += \
+    libcutils_shim.vendor \
     libshim_gpsd
 
 # Vendor security patch level
