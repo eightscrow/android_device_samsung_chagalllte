@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dominggoes Isakh <drjisakh@gmail.com>
+Date: Sat, 29 Oct 2022 13:08:46 +0200
+Subject: Don't crash "Binder threadpool cannot be shrunk after starting"
+
+Change-Id: Ied6460b02e06da3902c99d0ada93f4751fd6ecad
+[eightscrow: from
+https://github.com/Ultra-Legacy-Hippeastrum/legacy_support_patches/blob/3b03e5d3573603858eaa7295e29eda0c17409e54/system/libhwbinder/0001-Don-t-crash-Binder-threadpool-cannot-be-shrunk-after.patch]
+---
+ ProcessState.cpp | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/ProcessState.cpp b/ProcessState.cpp
+index 4b2f4fcc3ef4baca118eb18f6457587f82e238d6..ee91148c3f48a7012c2c9e3b4f9a6ce3d4f60440 100644
+--- a/ProcessState.cpp
++++ b/ProcessState.cpp
+@@ -315,8 +315,9 @@ void ProcessState::spawnPooledThread(bool isMain)
+ }
+ 
+ status_t ProcessState::setThreadPoolConfiguration(size_t maxThreads, bool callerJoinsPool) {
+-    LOG_ALWAYS_FATAL_IF(mThreadPoolStarted && maxThreads < mMaxThreads,
+-           "Binder threadpool cannot be shrunk after starting");
++    if (mThreadPoolStarted && maxThreads < mMaxThreads) {
++        ALOGE("Binder threadpool cannot be shrunk after starting. maxThreads:%zu mMaxThreads:%zu", maxThreads, mMaxThreads);
++    }
+ 
+     // if the caller joins the pool, then there will be one thread which is impossible.
+     LOG_ALWAYS_FATAL_IF(maxThreads == 0 && callerJoinsPool,

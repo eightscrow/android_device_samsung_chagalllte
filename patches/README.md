@@ -24,6 +24,7 @@ Apply from the Android source root after syncing these revisions:
 | packages/modules/Connectivity | LineageOS/android_packages_modules_Connectivity | 7c04d866538e6f689823b769fb5c1e614ca0e295 |
 | packages/modules/DnsResolver | platform/packages/modules/DnsResolver | 0aeaf9d222ec761b9e0443a01c7a06590b9d1b4f |
 | system/core | LineageOS/android_system_core | 65d661b1a536701e8b118be4e9728d7b5ca727c9 |
+| system/libhwbinder | platform/system/libhwbinder | 2f5282448223b97c541181a5b94a05c2ac17ff17 |
 
 ```sh
 git -C art am ../device/samsung/chagalllte/patches/art/0001-art-Conditionally-remove-version-check-for-memfd_cre.patch
@@ -100,6 +101,7 @@ git -C packages/modules/DnsResolver am ../../../device/samsung/chagalllte/patche
 git -C system/core am ../../device/samsung/chagalllte/patches/system_core/0001-libprocessgroup-Apply-the-v1-controller-owner-and-mo.patch
 git -C system/core am ../../device/samsung/chagalllte/patches/system_core/0002-libprocessgroup-Wait-on-cgroup.procs-when-the-hierar.patch
 git -C system/core am ../../device/samsung/chagalllte/patches/system_core/0003-tombstoned-Restore-the-fallback-for-kernels-without-.patch
+git -C system/libhwbinder am ../../device/samsung/chagalllte/patches/system_libhwbinder/0001-Don-t-crash-Binder-threadpool-cannot-be-shrunk-after.patch
 ```
 
 Do not reapply patches already present in the source tree.
