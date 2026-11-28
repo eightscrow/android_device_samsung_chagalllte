@@ -33,8 +33,8 @@
     <!-- The restoring is handled by modem if it is true-->
     <bool name="skip_restoring_network_selection">true</bool>
 
-    <!-- Is the device capable of hot swapping an UICC Card -->
-    <bool name="config_hotswapCapable">true</bool>
+    <!-- The modem reports a removed SIM but not an inserted one; a radio restart reads it -->
+    <bool name="config_hotswapByRadioRestart">true</bool>
 
     <!-- A scaled wallpaper layer cannot be composed by the HWC -->
     <item name="config_wallpaperMaxScale" format="float" type="dimen">1.0</item>
