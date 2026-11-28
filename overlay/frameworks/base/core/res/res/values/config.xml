@@ -43,4 +43,7 @@
 
     <!-- Back navigation resumes a stopped activity: give it the LAUNCH boost -->
     <bool name="config_launchPowerModeOnResume">true</bool>
+
+    <!-- There is no significant-motion sensor; without this, deep Doze never starts -->
+    <bool name="config_autoPowerModeUseMotionSensor">false</bool>
 </resources>
