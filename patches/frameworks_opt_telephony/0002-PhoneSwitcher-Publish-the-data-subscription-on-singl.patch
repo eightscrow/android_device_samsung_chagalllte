@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:49 +0000
+Subject: PhoneSwitcher: Publish the data subscription on single-SIM devices
+
+A single-SIM phone stays active when the preferred data subscription
+changes, so no modem command is sent and no DDS switch response calls
+notifyPreferredDataSubIdChanged(). Notify directly in that case.
+---
+ .../com/android/internal/telephony/data/PhoneSwitcher.java | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/src/java/com/android/internal/telephony/data/PhoneSwitcher.java b/src/java/com/android/internal/telephony/data/PhoneSwitcher.java
+index 6d2e77d643659465a33645bb84126d973a80ca6d..42172910d878d54095eaaa9930581c77c608b15a 100644
+--- a/src/java/com/android/internal/telephony/data/PhoneSwitcher.java
++++ b/src/java/com/android/internal/telephony/data/PhoneSwitcher.java
+@@ -1224,6 +1224,13 @@ public class PhoneSwitcher extends Handler {
+                 for (int phoneId : newActivePhones) {
+                     activate(phoneId);
+                 }
++
++                // A single-SIM phone stays active, so no modem command and no
++                // switch response follow; publish a new data subscription here.
++                if (mActiveModemCount == 1
++                        && oldPreferredDataSubId != mPreferredDataSubId.get()) {
++                    notifyPreferredDataSubIdChanged();
++                }
+             }
+         }
+         return diffDetected;

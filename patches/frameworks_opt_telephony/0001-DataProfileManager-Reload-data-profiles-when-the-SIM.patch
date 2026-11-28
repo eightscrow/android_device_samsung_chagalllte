@@ -1,0 +1,58 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:48 +0000
+Subject: DataProfileManager: Reload data profiles when the SIM is loaded
+
+CarrierConfigLoader can skip the carrier config callback when a PIN
+unlock overlaps a config reload, which leaves only the profiles loaded
+while the SIM was locked and no initial attach APN.
+---
+ .../telephony/data/DataProfileManager.java    | 21 +++++++++++++++++++
+ 1 file changed, 21 insertions(+)
+
+diff --git a/src/java/com/android/internal/telephony/data/DataProfileManager.java b/src/java/com/android/internal/telephony/data/DataProfileManager.java
+index 48ca8442284d600bbaf8a7de4704b15ca400ca77..c5dde7ead2ea10afccb79ec434d3986818a3eeb9 100644
+--- a/src/java/com/android/internal/telephony/data/DataProfileManager.java
++++ b/src/java/com/android/internal/telephony/data/DataProfileManager.java
+@@ -38,6 +38,7 @@ import android.telephony.CarrierConfigManager;
+ import android.telephony.NetworkRegistrationInfo;
+ import android.telephony.SubscriptionManager;
+ import android.telephony.TelephonyManager;
++import android.telephony.TelephonyManager.SimState;
+ import android.telephony.data.ApnSetting;
+ import android.telephony.data.DataProfile;
+ import android.telephony.data.TrafficDescriptor;
+@@ -201,6 +202,17 @@ public class DataProfileManager extends Handler {
+                         if (internetNetworks.isEmpty()) return;
+                         DataProfileManager.this.onInternetDataNetworkConnected(internetNetworks);
+                     }
++
++                    @Override
++                    public void onSimStateChanged(@SimState int simState) {
++                        // The carrier config callback can be skipped when a PIN unlock
++                        // overlaps the config reload, which leaves only the profiles
++                        // loaded while the SIM was locked. Reload once the SIM records
++                        // are available.
++                        if (simState == TelephonyManager.SIM_STATE_LOADED) {
++                            DataProfileManager.this.onSimLoaded();
++                        }
++                    }
+                 });
+         mDataConfigManager.registerCallback(new DataConfigManagerCallback(this::post) {
+             @Override
+@@ -251,6 +263,15 @@ public class DataProfileManager extends Handler {
+         sendMessage(obtainMessage(EVENT_CLEAR_LAST_INTERNET_DATA_PROFILES, subId, 0));
+     }
+ 
++    /**
++     * Called when the SIM state changed to loaded.
++     */
++    private void onSimLoaded() {
++        log("Update data profiles due to SIM loaded.");
++        updateDataProfiles(!mDataConfigManager.allowClearInitialAttachDataProfile()
++                /*force update IA*/);
++    }
++
+     /**
+      * Called when carrier config was updated.
+      */
