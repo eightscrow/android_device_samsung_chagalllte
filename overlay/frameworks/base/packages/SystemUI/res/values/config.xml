@@ -30,4 +30,7 @@
     <!-- Keyguard queries the remaining attempts with an empty code, which libsec-ril counts as a failed attempt -->
     <bool name="config_enableSimUnlockAttemptQuery">false</bool>
 
+    <!-- The HWC cannot compose a scaled wallpaper layer -->
+    <bool name="config_imageWallpaperDisplaySized">true</bool>
+
 </resources>
