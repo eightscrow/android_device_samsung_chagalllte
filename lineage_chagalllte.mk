@@ -26,6 +26,9 @@ $(call inherit-product, device/samsung/chagalllte/device.mk)
 # Inherit some common LineageOS stuff.
 $(call inherit-product, vendor/lineage/config/common_full_tablet.mk)
 
+# Clear the inherited flag for userdebug builds.
+PRODUCT_NOT_DEBUGGABLE_IN_USERDEBUG :=
+
 # APEX
 PRODUCT_COMPRESSED_APEX := false
 
