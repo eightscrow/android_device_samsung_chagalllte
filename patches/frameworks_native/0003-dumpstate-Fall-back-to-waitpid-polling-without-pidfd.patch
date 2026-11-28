@@ -1,0 +1,65 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:46 +0000
+Subject: dumpstate: Fall back to waitpid polling without pidfd_open
+
+Kernels before Linux 5.3 have no pidfd_open(2), so every command
+dumpstate runs would be killed and left unreaped.
+---
+ cmds/dumpstate/DumpstateUtil.cpp | 36 ++++++++++++++++++++++++++++++++
+ 1 file changed, 36 insertions(+)
+
+diff --git a/cmds/dumpstate/DumpstateUtil.cpp b/cmds/dumpstate/DumpstateUtil.cpp
+index 9f5a69a8736769a75d5b7cfa8433e89edc204459..2644a03a0ce258b66d28b88a6179449f9242bab1 100644
+--- a/cmds/dumpstate/DumpstateUtil.cpp
++++ b/cmds/dumpstate/DumpstateUtil.cpp
+@@ -67,6 +67,40 @@ struct ExitStatus {
+     int exit_code_or_signal = 0;
+ };
+ 
++// Fallback for kernels without pidfd_open(2): poll the child with
++// waitpid(WNOHANG) until it terminates or `timeout_ms` passes.
++static bool waitpid_poll_with_timeout(
++        pid_t pid, int timeout_ms, bool ret_on_signal, ExitStatus* status) {
++    const uint64_t deadline_ns = Nanotime() + static_cast<uint64_t>(timeout_ms) * 1000000;
++    while (true) {
++        int wstatus = 0;
++        pid_t ret = TEMP_FAILURE_RETRY(waitpid(pid, &wstatus, WNOHANG));
++        if (ret == pid) {
++            if (WIFEXITED(wstatus)) {
++                status->exited = true;
++                status->exit_code_or_signal = WEXITSTATUS(wstatus);
++            } else if (WIFSIGNALED(wstatus)) {
++                status->exited = ret_on_signal;
++                status->exit_code_or_signal = WTERMSIG(wstatus);
++            }
++            return true;
++        }
++        if (ret < 0) {
++            if (errno == ECHILD) {
++                // Already reaped; treated like ESRCH from pidfd_open below.
++                status->exited = true;
++                return true;
++            }
++            return false;
++        }
++        if (Nanotime() >= deadline_ns) {
++            errno = ETIMEDOUT;
++            return false;
++        }
++        usleep(10 * 1000);
++    }
++}
++
+ // Wait for process `pid` to stop executing, or a timeout in milliseconds.
+ //
+ // Args:
+@@ -112,6 +146,8 @@ static bool waitpid_with_timeout(
+             // all is well.
+             status->exited = true;
+             return true;
++        } else if (errno == ENOSYS) {
++            return waitpid_poll_with_timeout(pid, timeout_ms, ret_on_signal, status);
+         } else {
+             // Based on above, fd should not be equal to `ESRCH`, so any negative
+             // value here is an error.
