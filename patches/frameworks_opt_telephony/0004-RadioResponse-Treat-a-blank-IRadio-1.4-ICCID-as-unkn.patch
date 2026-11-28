@@ -1,0 +1,61 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:51 +0000
+Subject: RadioResponse: Treat a blank IRadio 1.4 ICCID as unknown
+
+HIDL has no null string, so a legacy HAL that has not read the ICCID
+sends a blank one, which keys every SIM to the same subscription. Leave
+it unknown so that the ICCID comes from the SIM records, as with IRadio
+1.0, and let the UiccSlot log and SubscriptionManagerService.getIccId()
+handle a port whose ICCID is not known yet.
+---
+ src/java/com/android/internal/telephony/RadioResponse.java  | 6 +++++-
+ .../telephony/subscription/SubscriptionManagerService.java  | 2 +-
+ src/java/com/android/internal/telephony/uicc/UiccSlot.java  | 3 +++
+ 3 files changed, 9 insertions(+), 2 deletions(-)
+
+diff --git a/src/java/com/android/internal/telephony/RadioResponse.java b/src/java/com/android/internal/telephony/RadioResponse.java
+index ada45ec0f7c957c4ae1426bd13410f6e6fe45afa..81b14c2079f0c0a07b5104093af5302183602721 100644
+--- a/src/java/com/android/internal/telephony/RadioResponse.java
++++ b/src/java/com/android/internal/telephony/RadioResponse.java
+@@ -1855,7 +1855,11 @@ public class RadioResponse extends IRadioResponse.Stub {
+             slotPortMapping.mPhysicalSlotIndex = cardStatus.base.physicalSlotId;
+             iccCardStatus.mSlotPortMapping = slotPortMapping;
+             iccCardStatus.atr = cardStatus.base.atr;
+-            iccCardStatus.iccid = cardStatus.base.iccid;
++            // HIDL has no null string, so a legacy HAL that has not read the
++            // ICCID reports a blank one. Leave it unknown, as for IRadio 1.0,
++            // so that the ICCID comes from the SIM records.
++            iccCardStatus.iccid = TextUtils.getTrimmedLength(cardStatus.base.iccid) > 0
++                    ? cardStatus.base.iccid : null;
+             iccCardStatus.eid = cardStatus.eid;
+             mRil.riljLog("responseIccCardStatus: from HIDL: " + iccCardStatus);
+             if (responseInfo.error == RadioError.NONE) {
+diff --git a/src/java/com/android/internal/telephony/subscription/SubscriptionManagerService.java b/src/java/com/android/internal/telephony/subscription/SubscriptionManagerService.java
+index 457f121fae4645458feb630a2bdbca4973a4b742..5a3fa22942b18cf867b143d8063f3613564a9083 100644
+--- a/src/java/com/android/internal/telephony/subscription/SubscriptionManagerService.java
++++ b/src/java/com/android/internal/telephony/subscription/SubscriptionManagerService.java
+@@ -1727,7 +1727,7 @@ public class SubscriptionManagerService extends ISub.Stub {
+     @NonNull
+     private String getIccId(int phoneId) {
+         UiccPort port = mUiccController.getUiccPort(phoneId);
+-        return (port == null) ? "" : getStrippedIccid(port.getIccId());
++        return (port == null) ? "" : getStrippedIccid(TextUtils.emptyIfNull(port.getIccId()));
+     }
+ 
+     /**
+diff --git a/src/java/com/android/internal/telephony/uicc/UiccSlot.java b/src/java/com/android/internal/telephony/uicc/UiccSlot.java
+index 93254921f95eab224b0d8e82d17a9a4869dd2864..923a07e3c7cce5fd5e4f45183ac1680b09802af5 100644
+--- a/src/java/com/android/internal/telephony/uicc/UiccSlot.java
++++ b/src/java/com/android/internal/telephony/uicc/UiccSlot.java
+@@ -834,7 +834,10 @@ public class UiccSlot extends Handler {
+         synchronized (mLock) {
+             copyOfIccIdMap = new HashMap<>(mIccIds);
+         }
++        // A port whose ICCID is not known yet holds null, which
++        // Collectors.toMap() rejects; leave such ports out of the log.
+         return copyOfIccIdMap.entrySet().stream()
++                .filter(e -> e.getValue() != null)
+                 .collect(Collectors.toMap(Map.Entry::getKey,
+                         e -> SubscriptionInfo.getPrintableId(e.getValue())));
+     }

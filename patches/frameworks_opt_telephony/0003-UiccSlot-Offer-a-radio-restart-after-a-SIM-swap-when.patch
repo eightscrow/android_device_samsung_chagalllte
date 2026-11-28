@@ -1,0 +1,102 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:50 +0000
+Subject: UiccSlot: Offer a radio restart after a SIM swap when configured
+
+Some modems read a newly inserted card after a radio restart but never
+report it. With config_hotswapByRadioRestart, removing the card offers
+to restart the radio instead of the device.
+---
+ .../internal/telephony/uicc/UiccSlot.java     | 49 +++++++++++++++++++
+ 1 file changed, 49 insertions(+)
+
+diff --git a/src/java/com/android/internal/telephony/uicc/UiccSlot.java b/src/java/com/android/internal/telephony/uicc/UiccSlot.java
+index 700dd5fa34fddd62198db8751175ea9a40430ce3..93254921f95eab224b0d8e82d17a9a4869dd2864 100644
+--- a/src/java/com/android/internal/telephony/uicc/UiccSlot.java
++++ b/src/java/com/android/internal/telephony/uicc/UiccSlot.java
+@@ -25,10 +25,12 @@ import android.content.Context;
+ import android.content.DialogInterface;
+ import android.content.Intent;
+ import android.content.res.Resources;
++import android.os.AsyncResult;
+ import android.os.Handler;
+ import android.os.Message;
+ import android.os.PowerManager;
+ import android.os.UserHandle;
++import android.provider.Settings;
+ import android.telephony.SubscriptionInfo;
+ import android.telephony.SubscriptionManager;
+ import android.telephony.TelephonyManager;
+@@ -110,6 +112,7 @@ public class UiccSlot extends Handler {
+ 
+     private static final int EVENT_CARD_REMOVED = 13;
+     private static final int EVENT_CARD_ADDED = 14;
++    private static final int EVENT_RADIO_OFF_FOR_RESTART = 15;
+ 
+     @NonNull
+     private final FeatureFlags mFeatureFlags;
+@@ -575,11 +578,54 @@ public class UiccSlot extends Handler {
+             return;
+         }
+ 
++        if (mContext.getResources().getBoolean(R.bool.config_hotswapByRadioRestart)) {
++            if (isAdded) {
++                log("onIccSwap: card added after a radio restart, no need to prompt");
++            } else {
++                log("onIccSwap: card removed, prompt for a radio restart");
++                promptForRadioRestart();
++            }
++            return;
++        }
++
+         log("onIccSwap: isHotSwapSupported is false, prompt for rebooting");
+ 
+         promptForRestart(isAdded);
+     }
+ 
++    private void promptForRadioRestart() {
++        synchronized (mLock) {
++            Resources r = Resources.getSystem();
++            AlertDialog dialog = new AlertDialog.Builder(mContext)
++                    .setTitle(r.getString(R.string.sim_removed_title))
++                    .setMessage(r.getString(R.string.sim_radio_restart_message))
++                    .setPositiveButton(r.getString(R.string.sim_radio_restart_button),
++                            (d, which) -> restartRadio())
++                    .setNegativeButton(r.getString(R.string.cancel), null)
++                    .create();
++            dialog.getWindow().setType(WindowManager.LayoutParams.TYPE_SYSTEM_ALERT);
++            dialog.show();
++        }
++    }
++
++    private void restartRadio() {
++        for (Phone phone : PhoneFactory.getPhones()) {
++            log("restartRadio: phone " + phone.getPhoneId());
++            phone.mCi.registerForOffOrNotAvailable(this, EVENT_RADIO_OFF_FOR_RESTART, phone);
++            phone.setRadioPower(false);
++        }
++    }
++
++    private void onRadioOffForRestart(Phone phone) {
++        phone.mCi.unregisterForOffOrNotAvailable(this);
++        if (Settings.Global.getInt(mContext.getContentResolver(),
++                Settings.Global.AIRPLANE_MODE_ON, 0) != 0) {
++            log("onRadioOffForRestart: airplane mode is on, keep the radio off");
++            return;
++        }
++        phone.setRadioPower(true);
++    }
++
+     private void promptForRestart(boolean isAdded) {
+         synchronized (mLock) {
+             final Resources res = mContext.getResources();
+@@ -649,6 +695,9 @@ public class UiccSlot extends Handler {
+             case EVENT_CARD_ADDED:
+                 onIccSwap(true);
+                 break;
++            case EVENT_RADIO_OFF_FOR_RESTART:
++                onRadioOffForRestart((Phone) ((AsyncResult) msg.obj).userObj);
++                break;
+             default:
+                 loge("Unknown Event " + msg.what);
+         }
