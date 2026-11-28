@@ -76,3 +76,11 @@ on boot
     # IR
     chown system radio /sys/devices/virtual/sec/sec_ir/ir_send
     restorecon /sys/devices/virtual/sec/sec_ir/ir_send
+
+# libsec-ril reads APNs from telephony.db at the old telephony provider
+# path (patched to /data/misc/radio/telephony). Bind the provider's whole
+# package directory there, so the database and its journal stay together.
+# Device-protected package storage exists once boot has completed.
+on property:sys.boot_completed=1
+    mkdir /data/misc/radio/telephony 0700 radio radio
+    mount none /data/user_de/0/com.android.providers.telephony /data/misc/radio/telephony bind

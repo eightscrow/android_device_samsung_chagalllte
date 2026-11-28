@@ -1,1 +1,4 @@
 type sysfs_sec_ir, sysfs_type, fs_type;
+
+# Empty mount point for the telephony provider directory (init.target.rc)
+type radio_apn_mount_file, file_type, data_file_type, core_data_file_type;
