@@ -1,0 +1,77 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:05 +0000
+Subject: exynos5420: Take the kernel headers from generated_kernel_headers
+
+LineageOS 24.0 installs no kernel headers under KERNEL_OBJ/usr; the
+kernel's UAPI headers come from the generated_kernel_headers header
+library.
+---
+ libhwjpeg/Android.mk               | 4 +---
+ libvirtualdisplaymodule/Android.mk | 4 +---
+ mobicore/Android.mk                | 4 ----
+ 3 files changed, 2 insertions(+), 10 deletions(-)
+
+diff --git a/libhwjpeg/Android.mk b/libhwjpeg/Android.mk
+index 8c06d533a637f117993c9a0e58ba1cff8f628fe2..5d4a9c3cee663745e15bd0f9bcb154bb2eaafd80 100644
+--- a/libhwjpeg/Android.mk
++++ b/libhwjpeg/Android.mk
+@@ -20,13 +20,11 @@ LOCAL_MODULE_TAGS := optional
+ LOCAL_MODULE := libhwjpeg
+ 
+ LOCAL_C_INCLUDES := \
+-	$(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr/include \
+ 	$(LOCAL_PATH)/../include \
+ 	$(TOP)/hardware/samsung_slsi/exynos/libexynosutils \
+ 	$(TOP)/hardware/samsung_slsi/exynos/include
+ 
+-LOCAL_ADDITIONAL_DEPENDENCIES += \
+-	$(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr
++LOCAL_HEADER_LIBRARIES += generated_kernel_headers
+ 
+ LOCAL_SRC_FILES := \
+ 	ExynosJpegEncoder.cpp \
+diff --git a/libvirtualdisplaymodule/Android.mk b/libvirtualdisplaymodule/Android.mk
+index 77999dc5722a759c16796c081c265b8534399ff8..f4727ff57b0fd0ef2b7a38c44b647600035cb94b 100644
+--- a/libvirtualdisplaymodule/Android.mk
++++ b/libvirtualdisplaymodule/Android.mk
+@@ -22,7 +22,6 @@ LOCAL_SHARED_LIBRARIES := liblog libutils libcutils libexynosutils libexynosv4l2
+ LOCAL_CFLAGS += -DUSES_VIRTUAL_DISPLAY
+ 
+ LOCAL_C_INCLUDES := \
+-	$(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr/include \
+ 	$(LOCAL_PATH)/../../exynos5/include \
+ 	$(TOP)/hardware/samsung_slsi/exynos/include \
+ 	$(TOP)/hardware/samsung_slsi/exynos/libexynosutils \
+@@ -33,8 +32,7 @@ LOCAL_C_INCLUDES := \
+ 	$(TOP)/hardware/samsung_slsi/exynos/libexynosdisplay \
+ 	$(TOP)/hardware/samsung_slsi/exynos/libvirtualdisplay
+ 
+-LOCAL_ADDITIONAL_DEPENDENCIES += \
+-	$(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr
++LOCAL_HEADER_LIBRARIES += generated_kernel_headers
+ 
+ LOCAL_SRC_FILES := \
+ 	ExynosVirtualDisplayModule.cpp
+diff --git a/mobicore/Android.mk b/mobicore/Android.mk
+index f8251e412b66ddcdff218f763c1e360826f1df9a..5e77079b24365ed50f52a0b7082d6c7c74c9f784 100644
+--- a/mobicore/Android.mk
++++ b/mobicore/Android.mk
+@@ -21,7 +21,6 @@ LOCAL_CXX_STL := libstlport
+ include $(MOBICORE_PROJECT_PATH)/daemon/Android.mk
+ 
+ MC_INCLUDE_DIR := \
+-    $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr/include \
+     $(COMP_PATH_MobiCore)/inc \
+     $(COMP_PATH_MobiCore)/inc/TlCm \
+     $(COMP_PATH_MobiCore)/inc/TlCm/2.0 \
+@@ -33,9 +32,6 @@ GDM_PROVLIB_SHARED_LIBS=libMcClient
+ # Include the provisioning lib
+ include $(MOBICORE_PROJECT_PATH)/provlib/Android.mk
+ 
+-LOCAL_ADDITIONAL_DEPENDENCIES += \
+-	$(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr
+-
+ MOBICORE_DIR_INC := $(MC_INCLUDE_DIR) $(MOBICORE_PROJECT_PATH)/common/curl/include
+ include $(MOBICORE_PROJECT_PATH)/rootpa/Code/Android/app/jni/Android.mk
+ include $(MOBICORE_PROJECT_PATH)/rootpa/Code/Android/lib/Android.mk

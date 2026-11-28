@@ -1,0 +1,22 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:06 +0000
+Subject: exynos5420: Install libhwjpeg to vendor
+
+It links libexynosutils and libion_exynos, which are vendor libraries.
+---
+ libhwjpeg/Android.mk | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/libhwjpeg/Android.mk b/libhwjpeg/Android.mk
+index 5d4a9c3cee663745e15bd0f9bcb154bb2eaafd80..bc59fab6cfc27528d3072d46227a297a47b15c53 100644
+--- a/libhwjpeg/Android.mk
++++ b/libhwjpeg/Android.mk
+@@ -18,6 +18,7 @@ include $(CLEAR_VARS)
+ LOCAL_MODULE_TAGS := optional
+ 
+ LOCAL_MODULE := libhwjpeg
++LOCAL_VENDOR_MODULE := true
+ 
+ LOCAL_C_INCLUDES := \
+ 	$(LOCAL_PATH)/../include \
