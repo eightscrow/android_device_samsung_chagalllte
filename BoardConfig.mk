@@ -74,10 +74,5 @@ $(call soong_config_set_bool,samsungVars,ril_legacy_gw_signal,true)
 include device/lineage/sepolicy/libperfmgr/sepolicy.mk
 BOARD_VENDOR_SEPOLICY_DIRS += $(LOCAL_PATH)/sepolicy/vendor
 
-# Shims
-TARGET_LD_SHIM_LIBS += \
-    /vendor/bin/gpsd|/vendor/lib/libshim_gpsd.so \
-    /vendor/lib/libsec-ril.so|libcutils_shim.so
-
 # Inherit from the proprietary version
 include vendor/samsung/chagalllte/BoardConfigVendor.mk
