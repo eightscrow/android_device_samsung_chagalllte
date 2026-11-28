@@ -17,6 +17,7 @@ Apply from the Android source root after syncing these revisions:
 | hardware/samsung_slsi/exynos5420 | exynos5420/android_hardware_samsung_slsi_exynos5420 | 3058e274d99531967f68eaa1f2569616db518e3e |
 | hardware/samsung_slsi/openmax | LineageOS/android_hardware_samsung_slsi_openmax | b892486ae1af02c321fdb76dec38715f53f06905 |
 | packages/apps/Launcher3 | LineageOS/android_packages_apps_Launcher3 | 3e0e4f1955992788768547ae2c4115537bc957a6 |
+| packages/apps/Settings | LineageOS/android_packages_apps_Settings | 880d6688528d0534075501a1bcc31750765ca2a8 |
 
 ```sh
 git -C art apply ../device/samsung/chagalllte/patches/art/0001-art-Conditionally-remove-version-check-for-memfd_cre.patch
@@ -74,6 +75,7 @@ git -C packages/apps/Launcher3 apply ../../../device/samsung/chagalllte/patches/
 git -C packages/apps/Launcher3 apply ../../../device/samsung/chagalllte/patches/packages_apps_Launcher3/0003-Taskbar-Sample-behind-the-stashed-handle-only-while-.patch
 git -C packages/apps/Launcher3 apply ../../../device/samsung/chagalllte/patches/packages_apps_Launcher3/0004-Launcher3-Allow-a-simpler-return-home-animation.patch
 git -C packages/apps/Launcher3 apply ../../../device/samsung/chagalllte/patches/packages_apps_Launcher3/0005-Taskbar-Skip-the-rotation-rebuild-of-a-taskbar-built.patch
+git -C packages/apps/Settings apply ../../../device/samsung/chagalllte/patches/packages_apps_Settings/0001-Settings-Offer-2G-network-protection-on-a-legacy-rad.patch
 ```
 
 Do not reapply patches already present in the source tree.
