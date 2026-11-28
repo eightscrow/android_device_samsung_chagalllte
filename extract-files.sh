@@ -77,5 +77,9 @@ sed -i "s/SSLv3_client_method/SSLv23_method\x00\x00\x00\x00\x00\x00/" $BLOB_ROOT
 # uses no ICU symbol, and the vendor linker namespace has no ICU library.
 "$ANDROID_ROOT"/prebuilts/extract-tools/linux-x86/bin/patchelf-0_9 --add-needed libcutils_shim.so $BLOB_ROOT/vendor/lib/libsec-ril.so
 "$ANDROID_ROOT"/prebuilts/extract-tools/linux-x86/bin/patchelf-0_9 --add-needed libshim_gpsd.so --remove-needed libicuuc.so $BLOB_ROOT/vendor/bin/gpsd
+# libsec-ril sets the type of mutex attributes it never initialized, which
+# can leave a recursive list lock non-recursive; libshim_secril must come
+# first among its DT_NEEDED entries to override pthread_mutexattr_settype.
+"$ANDROID_ROOT"/prebuilts/extract-tools/linux-x86/bin/patchelf-0_9 --add-needed libshim_secril.so $BLOB_ROOT/vendor/lib/libsec-ril.so
 
 "${MY_DIR}/setup-makefiles.sh"

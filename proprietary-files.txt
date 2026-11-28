@@ -102,7 +102,7 @@ vendor/etc/nxp/mVoIPWebEx/Tx_ControlParams_WIDEBAND_WIRED_HEADSET.txt
 bin/cbd:vendor/bin/cbd|18702d167b658d9d5c02eb7590efccedbd35063e
 etc/plmn_delta.bin:vendor/etc/plmn_delta.bin
 etc/plmn_se13.bin:vendor/etc/plmn_se13.bin
-lib/libsec-ril.so:vendor/lib/libsec-ril.so|67ba08a9d52d3e20db926a58d0c2ec8f8b848efe|adfcf3329a74bf91081b0a0f445e6599a8fd63b8
+lib/libsec-ril.so:vendor/lib/libsec-ril.so|67ba08a9d52d3e20db926a58d0c2ec8f8b848efe|d04313f9effb459450db42317d10c2553367890c
 lib/libprotobuf-cpp-full.so:vendor/lib/libprotobuf-cpp-haxx.so
 
 # Sensors

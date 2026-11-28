@@ -67,7 +67,8 @@ PRODUCT_PACKAGES += \
 # Shims
 PRODUCT_PACKAGES += \
     libcutils_shim.vendor \
-    libshim_gpsd
+    libshim_gpsd \
+    libshim_secril
 
 # Vendor security patch level
 PRODUCT_PROPERTY_OVERRIDES += \
