@@ -2,10 +2,6 @@ import /vendor/etc/init/hw/init.baseband.rc
 
 on boot
 
-    # Fingerprint
-    mkdir /dev/validity 0770 system system
-    mkdir /data/validity 0770 system system
-
     # Fingerprint Sensor
     chown system radio /sys/class/fingerprint/fingerprint/type_check
 
@@ -67,9 +63,3 @@ on boot
     chown system radio /sys/class/sensors/grip_sensor/calibration
     chown system radio /sys/class/sensors/grip_sensor/threshold
     chown system radio /sys/class/sensors/grip_sensor/onoff
-
-# SENSOR FRAMEWORK : starts fingerprintService
-service vcsFPService /vendor/bin/vcsFPService
-    class main
-    user system
-    group system
