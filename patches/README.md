@@ -31,6 +31,7 @@ Apply from the Android source root after syncing these revisions:
 | system/vold | LineageOS/android_system_vold | 11d8982f824d52e8122c7aa732207ba66b8f23c8 |
 | vendor/samsung/chagall-common | exynos5420/android_vendor_samsung_chagall-common | 3ef6a550213d915356d3fb25cf0560f5d5c87d3d |
 | vendor/samsung/chagalllte | exynos5420/android_vendor_samsung_chagalllte | 3aaa29681a586be8e5150959bf7f8cb56eaaced3 |
+| vendor/samsung/universal5420-common | exynos5420/android_vendor_samsung_universal5420-common | 8f5241f7637477d3ecae65c67b9315d343257fad |
 
 ```sh
 git -C art am ../device/samsung/chagalllte/patches/art/0001-art-Conditionally-remove-version-check-for-memfd_cre.patch
@@ -116,6 +117,7 @@ git -C system/vold am ../../device/samsung/chagalllte/patches/system_vold/0001-V
 git -C vendor/samsung/chagall-common am ../../../device/samsung/chagalllte/patches/vendor_samsung_chagall-common/0001-chagall-common-Drop-the-Validity-fingerprint-blobs.patch
 git -C vendor/samsung/chagalllte am ../../../device/samsung/chagalllte/patches/vendor_samsung_chagalllte/0001-chagalllte-Apply-the-blob-edits-of-extract-files.sh.patch
 git -C vendor/samsung/chagalllte am ../../../device/samsung/chagalllte/patches/vendor_samsung_chagalllte/0002-chagalllte-Stop-installing-the-legacy-IR-HAL.patch
+git -C vendor/samsung/universal5420-common am ../../../device/samsung/chagalllte/patches/vendor_samsung_universal5420-common/0001-universal5420-common-Drop-dead-links-from-the-Mali-a.patch
 ```
 
 Do not reapply patches already present in the source tree.
