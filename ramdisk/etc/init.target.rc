@@ -63,3 +63,12 @@ on boot
     chown system radio /sys/class/sensors/grip_sensor/calibration
     chown system radio /sys/class/sensors/grip_sensor/threshold
     chown system radio /sys/class/sensors/grip_sensor/onoff
+
+    # Power HAL
+    chown system system /sys/devices/platform/mali.0/dvfs_min_lock
+    chmod 0664 /sys/devices/platform/mali.0/dvfs_min_lock
+    chown system system /sys/power/cpufreq_min_limit
+    chmod 0664 /sys/power/cpufreq_min_limit
+    restorecon /sys/devices/platform/mali.0/dvfs_min_lock
+    restorecon /sys/power/cpufreq_min_limit
+    setprop vendor.powerhal.init 1

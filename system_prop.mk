@@ -18,6 +18,12 @@
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.config.vc_call_vol_steps=7
 
+# Power
+PRODUCT_PROPERTY_OVERRIDES += \
+    vendor.powerhal.disp.idle_support=false \
+    vendor.powerhal.interaction.min=1200 \
+    vendor.powerhal.interaction.max=2500
+
 # Radio
 PRODUCT_PROPERTY_OVERRIDES += \
     telephony.lteOnCdmaDevice=0 \
