@@ -1,0 +1,2 @@
+# Radio
+vendor.rild.libargs=-d /dev/ttyS0

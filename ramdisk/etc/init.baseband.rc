@@ -21,3 +21,6 @@ service cpboot-daemon /vendor/bin/cbd -d -txmm7160 -bh -mh -p 13
     class main
     user root
     group radio cache inet misc audio sdcard_rw log sdcard_r shell
+
+on property:init.svc.vendor.ril-daemon=restarting
+    restart cpboot-daemon
