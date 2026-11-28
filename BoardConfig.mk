@@ -63,6 +63,8 @@ TARGET_VENDOR_PROP += device/samsung/chagalllte/vendor.prop
 BOARD_PROVIDES_LIBRIL := true
 BOARD_MODEM_TYPE := xmm7260
 $(call soong_config_set,samsungVars,modem_type,$(BOARD_MODEM_TYPE))
+# The modem is an XMM7160, which takes the older OEM audio path numbers (speaker 0x06)
+BOARD_SECRIL_LEGACY_AUDIO_PATH := true
 $(call soong_config_set_bool,samsungVars,ril_legacy_gw_signal,true)
 # The RIL reports an off-link gateway for the /32 rmnet address
 $(call soong_config_set_bool,samsungVars,ril_point_to_point_data,true)
