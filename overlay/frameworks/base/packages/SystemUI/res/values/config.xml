@@ -2,6 +2,7 @@
 <!--
 /*
 ** Copyright 2009, The Android Open Source Project
+** Modified for chagalllte.
 **
 ** Licensed under the Apache License, Version 2.0 (the "License");
 ** you may not use this file except in compliance with the License.
@@ -26,5 +27,8 @@
     <bool name="config_hspa_data_distinguishable">true</bool>
 
     <bool name="config_enablePrivacyDot">false</bool>
+
+    <!-- Keyguard queries the remaining attempts with an empty code, which libsec-ril counts as a failed attempt -->
+    <bool name="config_enableSimUnlockAttemptQuery">false</bool>
 
 </resources>
