@@ -1,0 +1,195 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:17 +0000
+Subject: Settings: Offer 2G network protection on a legacy radio
+
+Telephony applies allowed network types on a radio HAL older than 1.6
+as a preferred network type, but Settings hides 2G network protection
+there. Let a device offer it with
+config_show_2g_protection_on_legacy_radio. Such a modem decides itself
+whether an emergency call may use 2G, so show a summary that does not
+promise it, and skip the carrier 2G dialog, whose default telephony
+applies only on a 1.6 radio.
+---
+ res/values/config.xml                         |  4 +++
+ res/values/strings.xml                        |  2 ++
+ res/xml/cellular_security.xml                 |  1 +
+ .../CellularSecurityPreferenceController.java |  9 +++---
+ .../Enable2gPreferenceController.java         | 31 +++++++++++++++++--
+ .../Enable2gToggleListController.java         | 10 ++++++
+ 6 files changed, 50 insertions(+), 7 deletions(-)
+
+diff --git a/res/values/config.xml b/res/values/config.xml
+index e3c45481d70667cb3618ca71d4fce9c4836a0f41..98575666c169ab7557355ebb8b91ed7b2678477a 100644
+--- a/res/values/config.xml
++++ b/res/values/config.xml
+@@ -1096,4 +1096,8 @@
+ 
+     <!-- TODO(b/496286136): Whether to force showing the icon on the locale picker screen. -->
+     <bool name="config_force_showing_icon_on_locale_picker_screen">false</bool>
++
++    <!-- Whether to offer 2G network protection on a radio HAL older than 1.6, where telephony
++         applies the allowed network types as the preferred network type. -->
++    <bool name="config_show_2g_protection_on_legacy_radio">false</bool>
+ </resources>
+diff --git a/res/values/strings.xml b/res/values/strings.xml
+index a84186b96bc4ca1e74cebec9aa1ed86e4cd819e0..fec422111cfc101d4b0ad74fb68edf9a7e7ab44e 100644
+--- a/res/values/strings.xml
++++ b/res/values/strings.xml
+@@ -14401,6 +14401,8 @@
+     <string name="enable_2g_title">2G network protection</string>
+     <!-- Title for toggle if user wants to enable 2G [CHAR LIMIT=NONE] -->
+     <string name="enable_2g_summary">Avoids 2G networks, which are less secure. This may limit connectivity in some places. 2G is always allowed for emergency calls, but calls may not connect if you\'re roaming internationally.</string>
++    <!-- [CHAR LIMIT=NONE] Summary of the 2G network protection toggle on a radio HAL older than 1.6 -->
++    <string name="enable_2g_summary_legacy_radio">Avoids less secure 2G networks. With protection on, calls may fail, including emergency calls.</string>
+     <!-- Title for if toggle access is disabled by carrier [CHAR LIMIT=NONE] -->
+     <string name="enable_2g_summary_disabled_carrier"><xliff:g id="carrier_name_2g" example="Google Fi">%1$s</xliff:g> requires 2G to be available</string>
+ 
+diff --git a/res/xml/cellular_security.xml b/res/xml/cellular_security.xml
+index e40e635a389b17e676b8a7004eba1e553ac9cbe6..5d01e54622227cb23f3572bd189e2ab0bc5fc298 100644
+--- a/res/xml/cellular_security.xml
++++ b/res/xml/cellular_security.xml
+@@ -54,6 +54,7 @@
+         android:title="@string/cellular_security_2G_network_generation_header"
+         settings:controller="com.android.settings.network.telephony.Enable2gToggleListController">
+         <com.android.settingslib.widget.TopIntroPreference
++            android:key="network_generations_intro"
+             settings:searchable="false"
+             android:title="@string/cellular_security_2G_network_generation_summary"/>
+     </PreferenceCategory>
+diff --git a/src/com/android/settings/network/CellularSecurityPreferenceController.java b/src/com/android/settings/network/CellularSecurityPreferenceController.java
+index 3fc7544e300ddaa0541d89b2edf26deff90febe1..859f0b963c8aa2072749d791114001e478b67282 100644
+--- a/src/com/android/settings/network/CellularSecurityPreferenceController.java
++++ b/src/com/android/settings/network/CellularSecurityPreferenceController.java
+@@ -36,6 +36,7 @@ import androidx.preference.PreferenceScreen;
+ import com.android.settings.core.BasePreferenceController;
+ import com.android.settings.core.SubSettingLauncher;
+ import com.android.settings.network.telephony.CellularSecuritySettingsFragment;
++import com.android.settings.network.telephony.Enable2gPreferenceController;
+ 
+ import java.util.List;
+ 
+@@ -131,8 +132,8 @@ public class CellularSecurityPreferenceController extends BasePreferenceControll
+         }
+ 
+         try {
+-            isRadioCapabilitySupported = mTelephonyManager.isRadioInterfaceCapabilitySupported(
+-                    mTelephonyManager.CAPABILITY_USES_ALLOWED_NETWORK_TYPES_BITMASK);
++            isRadioCapabilitySupported =
++                    Enable2gPreferenceController.canRestrict2g(mContext, mTelephonyManager);
+         } catch (UnsupportedOperationException e) {
+             Log.e(LOG_TAG, "Radio interface capability unsupported", e);
+         }
+@@ -154,8 +155,8 @@ public class CellularSecurityPreferenceController extends BasePreferenceControll
+             Log.w(LOG_TAG, "Telephony manager not yet initialized");
+             return false;
+         }
+-        if (!isSafetyCenterSupported() && !mTelephonyManager.isRadioInterfaceCapabilitySupported(
+-                mTelephonyManager.CAPABILITY_USES_ALLOWED_NETWORK_TYPES_BITMASK)) {
++        if (!isSafetyCenterSupported()
++                && !Enable2gPreferenceController.canRestrict2g(mContext, mTelephonyManager)) {
+             // Realistically, it's unlikely to end up in handlePreferenceTreeClick if SafetyCenter
+             // isn't supported on the device and the IRadio version is below 1.6.
+             return false;
+diff --git a/src/com/android/settings/network/telephony/Enable2gPreferenceController.java b/src/com/android/settings/network/telephony/Enable2gPreferenceController.java
+index 562e534bce1802e26a15629c26057880bad3dd7e..5a828305459906c9fbc08bd3982d2932c0609950 100644
+--- a/src/com/android/settings/network/telephony/Enable2gPreferenceController.java
++++ b/src/com/android/settings/network/telephony/Enable2gPreferenceController.java
+@@ -194,7 +194,8 @@ public class Enable2gPreferenceController extends TelephonyTogglePreferenceContr
+             return;
+         }
+         if (!mShowSummaryAsSimName) {
+-            preference.setSummary(mContext.getString(R.string.enable_2g_summary));
++            preference.setSummary(mContext.getString(usesLegacyRadio(mTelephonyManager)
++                    ? R.string.enable_2g_summary_legacy_radio : R.string.enable_2g_summary));
+         }
+ 
+         if (isCarrierDisabled2gNetwork()) {
+@@ -203,6 +204,26 @@ public class Enable2gPreferenceController extends TelephonyTogglePreferenceContr
+         }
+     }
+ 
++    /**
++     * Whether the radio HAL is older than 1.6. Telephony then applies the allowed network types
++     * as a preferred network type, and whether the modem still allows 2G for an emergency call
++     * depends on the modem.
++     */
++    public static boolean usesLegacyRadio(@NonNull TelephonyManager telephonyManager) {
++        return !telephonyManager.isRadioInterfaceCapabilitySupported(
++                TelephonyManager.CAPABILITY_USES_ALLOWED_NETWORK_TYPES_BITMASK);
++    }
++
++    /**
++     * Whether the radio can apply 2G network protection: it takes allowed network types, or the
++     * device offers the protection on a legacy radio.
++     */
++    public static boolean canRestrict2g(@NonNull Context context,
++            @NonNull TelephonyManager telephonyManager) {
++        return !usesLegacyRadio(telephonyManager) || context.getResources().getBoolean(
++                R.bool.config_show_2g_protection_on_legacy_radio);
++    }
++
+     private String getSimCardName() {
+         SubscriptionInfo subInfo = SubscriptionUtil.getSubById(mSubscriptionManager, mSubId);
+         if (subInfo == null) {
+@@ -240,8 +261,7 @@ public class Enable2gPreferenceController extends TelephonyTogglePreferenceContr
+             Log.w(LOG_TAG, "getAvailabilityStatus: 2G unsupported");
+             return UNSUPPORTED_ON_DEVICE;
+         }
+-        if (!mTelephonyManager.isRadioInterfaceCapabilitySupported(
+-                    mTelephonyManager.CAPABILITY_USES_ALLOWED_NETWORK_TYPES_BITMASK)) {
++        if (!canRestrict2g(mContext, mTelephonyManager)) {
+             Log.w(LOG_TAG, "getAvailabilityStatus: allowed network types bitmask unsupported");
+             return UNSUPPORTED_ON_DEVICE;
+         }
+@@ -360,6 +380,11 @@ public class Enable2gPreferenceController extends TelephonyTogglePreferenceContr
+         if (!Flags.keyCarrier2gToggle()) {
+             return false;
+         }
++        // Telephony applies the carrier's 2G default only on a radio that takes allowed
++        // network types.
++        if (mTelephonyManager != null && usesLegacyRadio(mTelephonyManager)) {
++            return false;
++        }
+         final CarrierConfigManager carrierConfigManager =
+                 mContext.getSystemService(CarrierConfigManager.class);
+ 
+diff --git a/src/com/android/settings/network/telephony/Enable2gToggleListController.java b/src/com/android/settings/network/telephony/Enable2gToggleListController.java
+index 92e78d0383605a08c3685bb8ba831622aaed510c..2519c36b4339babf28baeb8d730543ad0d17d934 100644
+--- a/src/com/android/settings/network/telephony/Enable2gToggleListController.java
++++ b/src/com/android/settings/network/telephony/Enable2gToggleListController.java
+@@ -19,10 +19,12 @@ package com.android.settings.network.telephony;
+ import android.content.Context;
+ import android.telephony.SubscriptionInfo;
+ import android.telephony.SubscriptionManager;
++import android.telephony.TelephonyManager;
+ import android.util.Log;
+ 
+ import androidx.annotation.NonNull;
+ import androidx.fragment.app.Fragment;
++import androidx.preference.Preference;
+ import androidx.preference.PreferenceCategory;
+ import androidx.preference.PreferenceScreen;
+ 
+@@ -36,6 +38,7 @@ import java.util.List;
+ public class Enable2gToggleListController extends BasePreferenceController {
+ 
+     private static final String LOG_TAG = "Enable2gToggleListController";
++    private static final String KEY_INTRO = "network_generations_intro";
+     private final SubscriptionManager mSubscriptionManager;
+     private final List<Enable2gPreferenceController> mControllers = new ArrayList<>();
+     private Fragment mFragment;
+@@ -79,6 +82,13 @@ public class Enable2gToggleListController extends BasePreferenceController {
+             return;
+         }
+ 
++        TelephonyManager telephonyManager = mContext.getSystemService(TelephonyManager.class);
++        Preference intro = screen.findPreference(KEY_INTRO);
++        if (intro != null && telephonyManager != null
++                && Enable2gPreferenceController.usesLegacyRadio(telephonyManager)) {
++            intro.setTitle(R.string.enable_2g_summary_legacy_radio);
++        }
++
+         final List<SubscriptionInfo> subInfos = mSubscriptionManager
+                 .getActiveSubscriptionInfoList();
+         Log.d(LOG_TAG, "Number of active subscriptions is " + subInfos.size());
