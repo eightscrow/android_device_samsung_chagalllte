@@ -1,0 +1,72 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:35 +0000
+Subject: tombstoned: Restore the fallback for kernels without O_TMPFILE
+
+This partially reverts commit aa1d18a59bdbcc36a4a133ae9faea4997612b232.
+
+Kernels before Linux 3.11 reject O_TMPFILE. Create the named temporary
+file exclusively and remove it when the crash object is destroyed,
+including failed and timed-out dumps.
+---
+ debuggerd/tombstoned/tombstoned.cpp | 26 ++++++++++++++++++++++++--
+ 1 file changed, 24 insertions(+), 2 deletions(-)
+
+diff --git a/debuggerd/tombstoned/tombstoned.cpp b/debuggerd/tombstoned/tombstoned.cpp
+index 1c7cfef51db942ded2ddb2a17cce3e9c7776a4ce..04dd15aa3769f4c9ee1accb75de21b6911c9b7c1 100644
+--- a/debuggerd/tombstoned/tombstoned.cpp
++++ b/debuggerd/tombstoned/tombstoned.cpp
+@@ -56,6 +56,7 @@ static InterceptManager* intercept_manager;
+ 
+ struct CrashArtifact {
+   unique_fd fd;
++  std::optional<std::string> temporary_path;
+ 
+   static CrashArtifact devnull() {
+     CrashArtifact result;
+@@ -78,7 +79,7 @@ struct CrashOutput {
+ // It's either owned by an active event that must have a timeout, or owned by
+ // queued_requests, in the case that multiple crashes come in at the same time.
+ struct Crash {
+-  ~Crash() { event_free(crash_event); }
++  ~Crash();
+ 
+   CrashOutput output;
+   unique_fd crash_socket_fd;
+@@ -141,7 +142,17 @@ class CrashQueue {
+ 
+     result.fd.reset(openat(dir_fd_, ".", O_WRONLY | O_APPEND | O_TMPFILE | O_CLOEXEC, 0660));
+     if (result.fd == -1) {
+-      PLOG(FATAL) << "failed to create temporary tombstone in " << dir_path_;
++      // Kernels before Linux 3.11 have no O_TMPFILE. Use a named file instead,
++      // which ~Crash() removes after it is linked to its final name.
++      static size_t counter = 0;
++      std::string tmp_filename = StringPrintf(".temporary%zu", counter++);
++      unlinkat(dir_fd_, tmp_filename.c_str(), 0);
++      result.fd.reset(openat(dir_fd_, tmp_filename.c_str(),
++                             O_WRONLY | O_APPEND | O_CREAT | O_EXCL | O_CLOEXEC, 0660));
++      if (result.fd == -1) {
++        PLOG(FATAL) << "failed to create temporary tombstone in " << dir_path_;
++      }
++      result.temporary_path = std::move(tmp_filename);
+     }
+ 
+     if (world_readable_) {
+@@ -268,6 +279,17 @@ class CrashQueue {
+   DISALLOW_COPY_AND_ASSIGN(CrashQueue);
+ };
+ 
++Crash::~Crash() {
++  event_free(crash_event);
++
++  const CrashArtifact* artifacts[] = {&output.text, output.proto ? &*output.proto : nullptr};
++  for (const CrashArtifact* artifact : artifacts) {
++    if (artifact && artifact->temporary_path) {
++      unlinkat(CrashQueue::for_crash(this)->dir_fd().get(), artifact->temporary_path->c_str(), 0);
++    }
++  }
++}
++
+ // Forward declare the callbacks so they can be placed in a sensible order.
+ static void crash_accept_cb(evconnlistener* listener, evutil_socket_t sockfd, sockaddr*, int,
+                             void*);

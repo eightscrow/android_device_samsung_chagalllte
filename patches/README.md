@@ -23,6 +23,7 @@ Apply from the Android source root after syncing these revisions:
 | packages/apps/WallpaperPicker2 | LineageOS/android_packages_apps_WallpaperPicker2 | faf11f2e8e1e36b07e3163831d34190ab7187265 |
 | packages/modules/Connectivity | LineageOS/android_packages_modules_Connectivity | 7c04d866538e6f689823b769fb5c1e614ca0e295 |
 | packages/modules/DnsResolver | platform/packages/modules/DnsResolver | 0aeaf9d222ec761b9e0443a01c7a06590b9d1b4f |
+| system/core | LineageOS/android_system_core | 65d661b1a536701e8b118be4e9728d7b5ca727c9 |
 
 ```sh
 git -C art am ../device/samsung/chagalllte/patches/art/0001-art-Conditionally-remove-version-check-for-memfd_cre.patch
@@ -96,6 +97,9 @@ git -C packages/modules/Connectivity am ../../../device/samsung/chagalllte/patch
 git -C packages/modules/Connectivity am ../../../device/samsung/chagalllte/patches/packages_modules_Connectivity/0009-libnetworkstats-Read-interface-stats-from-xt_qtaguid.patch
 git -C packages/modules/Connectivity am ../../../device/samsung/chagalllte/patches/packages_modules_Connectivity/0010-libnetworkstats-Read-UID-stats-from-xt_qtaguid-witho.patch
 git -C packages/modules/DnsResolver am ../../../device/samsung/chagalllte/patches/packages_modules_DnsResolver/0001-Dont-abort-if-the-DnsHelper-failed-to-init-on-BPF-le.patch
+git -C system/core am ../../device/samsung/chagalllte/patches/system_core/0001-libprocessgroup-Apply-the-v1-controller-owner-and-mo.patch
+git -C system/core am ../../device/samsung/chagalllte/patches/system_core/0002-libprocessgroup-Wait-on-cgroup.procs-when-the-hierar.patch
+git -C system/core am ../../device/samsung/chagalllte/patches/system_core/0003-tombstoned-Restore-the-fallback-for-kernels-without-.patch
 ```
 
 Do not reapply patches already present in the source tree.
