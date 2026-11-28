@@ -1,0 +1,25 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:38 +0000
+Subject: lmkd: Skip monitor initialization with the in-kernel LMK interface
+
+The in-kernel interface needs no monitors, and on kernels without PSI
+or vmpressure initializing them on the post-boot start request fails
+and makes lmkd exit.
+---
+ lmkd.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/lmkd.cpp b/lmkd.cpp
+index 4bac215d9a177827752534e64cbee913aeba4b21..364f683dc199c7f616288999a1355d2ffd53e843 100644
+--- a/lmkd.cpp
++++ b/lmkd.cpp
+@@ -1625,7 +1625,7 @@ static void ctrl_command_handler(int dsock_idx) {
+         if (nargs != 0)
+             goto wronglen;
+         // Registration is needed only if it was skipped earlier.
+-        if (monitors_initialized)
++        if (use_inkernel_interface || monitors_initialized)
+             return;
+         if (!property_get_bool("sys.boot_completed", false)) {
+             ALOGE("LMK_START_MONITORING cannot be handled before boot completed");
