@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ivanmeler <i_ivan@windowslive.com>
+Date: Sun, 23 Apr 2023 12:00:01 +0000
+Subject: hack: ExynosMPPv2: forceIncStrong
+
+https://pastebin.com/raw/sn8kZgDx
+
+[eightscrow: applied to the ExynosMPP constructor in
+libhwcutils/ExynosMPP.cpp; from
+https://github.com/8890q/android_hardware_samsung_slsi-linaro_graphics/commit/f3c1bbe6faad3d3008e83b36244e74a34e6cadc1]
+---
+ libhwcutils/ExynosMPP.cpp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/libhwcutils/ExynosMPP.cpp b/libhwcutils/ExynosMPP.cpp
+index 7335ab75c6d02180217e7c2ed352858cc8792c57..4a14348de549e0310c6f8923136fbe7e6034da07 100644
+--- a/libhwcutils/ExynosMPP.cpp
++++ b/libhwcutils/ExynosMPP.cpp
+@@ -54,6 +54,7 @@ ExynosMPP::ExynosMPP(ExynosDisplay *display, int gscIndex)
+     mDoubleOperation = false;
+     mBufferFreeThread = new BufferFreeThread(this);
+     mBufferFreeThread->mRunning = true;
++    mBufferFreeThread->forceIncStrong(this);
+     mBufferFreeThread->run("MPPThread");
+ }
+ 

@@ -1,0 +1,24 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:59 +0000
+Subject: ExynosMPP: Release the free thread through its reference
+
+The thread holds a strong reference taken before run(), so deleting it
+directly aborts in RefBase.
+---
+ libhwcutils/ExynosMPP.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/libhwcutils/ExynosMPP.cpp b/libhwcutils/ExynosMPP.cpp
+index 4a14348de549e0310c6f8923136fbe7e6034da07..938c9625b6ca2c929d89c9299c70fad98f9eac2c 100644
+--- a/libhwcutils/ExynosMPP.cpp
++++ b/libhwcutils/ExynosMPP.cpp
+@@ -63,7 +63,7 @@ ExynosMPP::~ExynosMPP()
+     if (mBufferFreeThread != NULL) {
+         mBufferFreeThread->mRunning = false;
+         mBufferFreeThread->requestExitAndWait();
+-        delete mBufferFreeThread;
++        mBufferFreeThread->decStrong(this);
+     }
+ }
+ 

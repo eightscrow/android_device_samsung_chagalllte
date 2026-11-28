@@ -1,0 +1,237 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:01 +0000
+Subject: ExynosOverlayDisplay: Let bar-sized windows exceed the channel limits
+
+With ro.vendor.hwc.relax_bars=1, windows at most 400 lines high, such
+as the status bar and the taskbar, may use 1.25 screens of bandwidth on
+channel 0, 2.125 screens on channel 1 and one more overlapping window,
+while taller windows stay within the vendor limits. This leaves room
+for one bar beside the full-screen layers each channel already
+carries.
+---
+ libdisplay/ExynosOverlayDisplay.cpp | 130 +++++++++++++++++++---------
+ libdisplay/ExynosOverlayDisplay.h   |   1 +
+ 2 files changed, 91 insertions(+), 40 deletions(-)
+
+diff --git a/libdisplay/ExynosOverlayDisplay.cpp b/libdisplay/ExynosOverlayDisplay.cpp
+index 33335ecd5a13375c494a883f8492099b18c43180..f754625f51f9eac7acb06623d8263b8c4cbb88e4 100644
+--- a/libdisplay/ExynosOverlayDisplay.cpp
++++ b/libdisplay/ExynosOverlayDisplay.cpp
+@@ -1,3 +1,5 @@
++// Modifications copyright (C) 2026 eightscrow
++
+ #define ATRACE_TAG ATRACE_TAG_GRAPHICS
+ #include "ExynosOverlayDisplay.h"
+ #include "ExynosHWCUtils.h"
+@@ -8,6 +10,57 @@
+ #include "ExynosG2DWrapper.h"
+ #endif
+ 
++namespace {
++
++/*
++ * With ro.vendor.hwc.relax_bars, windows at most BAR_MAX_HEIGHT lines high
++ * may use these larger channel limits. The vendor limits still apply to the
++ * taller windows alone, so a bar adds budget and overlap depth only for
++ * itself. The budgets are in eighths of a screen: 1.25 and 2.125 screens.
++ */
++const int BAR_MAX_HEIGHT = 400;
++const uint32_t BAR_DMA_CH_BW_EIGHTHS[MAX_NUM_FIMD_DMA_CH] = {10, 17};
++const uint32_t BAR_DMA_CH_OVERLAP_CNT[MAX_NUM_FIMD_DMA_CH] = {2, 3};
++const size_t MAX_TRACKED_OVERLAP = 3;
++
++/* Pixels and window rectangles accounted to one DMA channel. */
++struct ChannelUsage {
++    uint32_t pixels;
++    /* covered[d] holds the regions covered by more than d windows. */
++    android::Vector<hwc_rect_t> covered[MAX_TRACKED_OVERLAP];
++
++    ChannelUsage() : pixels(0) {}
++
++    /* Whether rect would make some pixel more than maxOverlap windows deep. */
++    bool exceedsOverlap(const hwc_rect_t &rect, uint32_t maxOverlap) const
++    {
++        if (maxOverlap == 0 || maxOverlap > MAX_TRACKED_OVERLAP)
++            return false;
++        const android::Vector<hwc_rect_t> &regions = covered[maxOverlap - 1];
++        for (size_t i = 0; i < regions.size(); i++)
++            if (intersect(rect, regions.itemAt(i)))
++                return true;
++        return false;
++    }
++
++    void add(const hwc_rect_t &rect, uint32_t rectPixels)
++    {
++        for (size_t d = MAX_TRACKED_OVERLAP - 1; d > 0; d--)
++            for (size_t i = 0; i < covered[d - 1].size(); i++)
++                if (intersect(rect, covered[d - 1].itemAt(i)))
++                    covered[d].push_back(intersection(rect, covered[d - 1].itemAt(i)));
++        covered[0].push_back(rect);
++        pixels += rectPixels;
++    }
++};
++
++bool isBarSized(const hwc_rect_t &frame, int yres)
++{
++    return min(frame.bottom, yres) - max(frame.top, 0) <= BAR_MAX_HEIGHT;
++}
++
++}
++
+ ExynosOverlayDisplay::ExynosOverlayDisplay(int numMPPs, struct exynos5_hwc_composer_device_1_t *pdev)
+     :   ExynosDisplay(numMPPs),
+         mGrallocModule(NULL),
+@@ -33,7 +86,8 @@ ExynosOverlayDisplay::ExynosOverlayDisplay(int numMPPs, struct exynos5_hwc_compo
+         mForceOverlayLayerIndex(-1),
+         mRetry(false),
+         mAllowedOverlays(5),
+-        mMaxWindowOverlapCnt(NUM_HW_WINDOWS)
++        mMaxWindowOverlapCnt(NUM_HW_WINDOWS),
++        mRelaxBars(false)
+ {
+     mMPPs = new ExynosMPPModule*[mNumMPPs];
+     for (int i = 0; i < mNumMPPs; i++)
+@@ -184,6 +238,7 @@ int ExynosOverlayDisplay::prepare(hwc_display_contents_1_t* contents)
+     mForceFbYuvLayer = 0;
+     mConfigMode = 0;
+     mRetry = false;
++    mRelaxBars = property_get_bool("ro.vendor.hwc.relax_bars", false);
+ 
+     ExynosDisplay::allocateLayerInfos(contents);
+     /*
+@@ -1285,14 +1340,26 @@ void ExynosOverlayDisplay::determineBandwidthSupport(hwc_display_contents_1_t *c
+     mFbUpdateRegion.right = 0;
+     mFbUpdateRegion.bottom = 0;
+ 
+-    uint32_t pixel_used[MAX_NUM_FIMD_DMA_CH];
++    bool relaxBars = mRelaxBars && !mPopupPlayYuvContents && !mHasDrmSurface;
++    uint32_t maxPixels[MAX_NUM_FIMD_DMA_CH];
++    uint32_t maxOverlap[MAX_NUM_FIMD_DMA_CH];
++    for (size_t ch = 0; ch < MAX_NUM_FIMD_DMA_CH; ch++) {
++        maxPixels[ch] = this->mDmaChannelMaxBandwidth[ch];
++        maxOverlap[ch] = this->mDmaChannelMaxOverlapCount[ch];
++        if (relaxBars) {
++            maxPixels[ch] = max(maxPixels[ch],
++                    (uint32_t) (this->mXres * this->mYres) / 8 * BAR_DMA_CH_BW_EIGHTHS[ch]);
++            maxOverlap[ch] = max(maxOverlap[ch], BAR_DMA_CH_OVERLAP_CNT[ch]);
++        }
++    }
++
+     do {
+-        android::Vector<hwc_rect> rects[MAX_NUM_FIMD_DMA_CH];
+-        android::Vector<hwc_rect> overlaps[MAX_NUM_FIMD_DMA_CH];
++        // all: every window; tall: the windows that are not bar-sized
++        ChannelUsage all[MAX_NUM_FIMD_DMA_CH];
++        ChannelUsage tall[MAX_NUM_FIMD_DMA_CH];
+         int dma_ch_idx;
+         size_t win_idx = 0;
+         size_t windows_left;
+-        memset(&pixel_used[0], 0, sizeof(pixel_used));
+         mGscUsed = false;
+         windowIntersection.left = 0;
+         windowIntersection.top = 0;
+@@ -1306,7 +1373,6 @@ void ExynosOverlayDisplay::determineBandwidthSupport(hwc_display_contents_1_t *c
+             fb_rect.right = this->mXres - 1;
+             fb_rect.bottom = this->mYres - 1;
+             dma_ch_idx = FIMD_DMA_CH_IDX[mFirstFb];
+-            pixel_used[dma_ch_idx] = (uint32_t) (this->mXres * this->mYres);
+             win_idx = (win_idx == mFirstFb) ? (win_idx + 1) : win_idx;
+ #ifdef USE_FB_PHY_LINEAR
+             windows_left = 1;
+@@ -1319,7 +1385,8 @@ void ExynosOverlayDisplay::determineBandwidthSupport(hwc_display_contents_1_t *c
+ #endif
+             if (reduceAvailableWindowCnt)
+                 windows_left = min(windows_left, mMaxWindowOverlapCnt - 1);
+-            rects[dma_ch_idx].push_back(fb_rect);
++            all[dma_ch_idx].add(fb_rect, (uint32_t) (this->mXres * this->mYres));
++            tall[dma_ch_idx].add(fb_rect, (uint32_t) (this->mXres * this->mYres));
+             if (addFB) {
+                 addFB = false;
+                 mHwc->totPixels += mXres * mYres;
+@@ -1375,14 +1442,16 @@ void ExynosOverlayDisplay::determineBandwidthSupport(hwc_display_contents_1_t *c
+             else
+                 pixels_needed = WIDTH(layer.displayFrame) *
+                     HEIGHT(layer.displayFrame);
++            bool bar = relaxBars && isBarSized(layer.displayFrame, mYres);
+ 
+             cannotComposeFlag = 0;
+-            bool can_compose = windows_left && (win_idx < NUM_HW_WINDOWS) &&
+-                            ((pixel_used[dma_ch_idx] + pixels_needed) <=
+-                            (uint32_t)this->mDmaChannelMaxBandwidth[dma_ch_idx]);
++            bool fits = (all[dma_ch_idx].pixels + pixels_needed <= maxPixels[dma_ch_idx]) &&
++                    (bar || tall[dma_ch_idx].pixels + pixels_needed <=
++                            this->mDmaChannelMaxBandwidth[dma_ch_idx]);
++            bool can_compose = windows_left && (win_idx < NUM_HW_WINDOWS) && fits;
+             if (windows_left <= 0 || (win_idx >= NUM_HW_WINDOWS))
+                 cannotComposeFlag |= eInsufficientWindow;
+-            if ((pixel_used[dma_ch_idx] + pixels_needed) > (uint32_t)this->mDmaChannelMaxBandwidth[dma_ch_idx])
++            if (!fits)
+                 cannotComposeFlag |= eInsufficientBandwidth;
+ 
+             int gsc_index = getMPPForUHD(layer);
+@@ -1419,27 +1488,13 @@ void ExynosOverlayDisplay::determineBandwidthSupport(hwc_display_contents_1_t *c
+             hwc_rect_t visible_rect = layer.displayFrame;
+             visible_rect.right--; visible_rect.bottom--;
+ 
+-            if (can_compose) {
+-                switch (this->mDmaChannelMaxOverlapCount[dma_ch_idx]) {
+-                case 1: // It means, no layer overlap is allowed
+-                    for (size_t j = 0; j < rects[dma_ch_idx].size(); j++)
+-                         if (intersect(visible_rect, rects[dma_ch_idx].itemAt(j))) {
+-                            can_compose = false;
+-                            cannotComposeFlag |= eInsufficientOverlapCount;
+-                         }
+-                    break;
+-                case 2: //It means, upto 2 layer overlap is allowed.
+-                    for (size_t j = 0; j < overlaps[dma_ch_idx].size(); j++)
+-                        if (intersect(visible_rect, overlaps[dma_ch_idx].itemAt(j))) {
+-                            can_compose = false;
+-                            cannotComposeFlag |= eInsufficientOverlapCount;
+-                        }
+-                    break;
+-                default:
+-                    break;
+-                }
+-                if (!can_compose)
+-                    this->mBypassSkipStaticLayer = true;
++            if (can_compose &&
++                    (all[dma_ch_idx].exceedsOverlap(visible_rect, maxOverlap[dma_ch_idx]) ||
++                     (!bar && tall[dma_ch_idx].exceedsOverlap(visible_rect,
++                             this->mDmaChannelMaxOverlapCount[dma_ch_idx])))) {
++                can_compose = false;
++                cannotComposeFlag |= eInsufficientOverlapCount;
++                this->mBypassSkipStaticLayer = true;
+             }
+ 
+             if (!can_compose) {
+@@ -1466,14 +1521,9 @@ void ExynosOverlayDisplay::determineBandwidthSupport(hwc_display_contents_1_t *c
+                 }
+             }
+ 
+-            for (size_t j = 0; j < rects[dma_ch_idx].size(); j++) {
+-                const hwc_rect_t &other_rect = rects[dma_ch_idx].itemAt(j);
+-                if (intersect(visible_rect, other_rect))
+-                    overlaps[dma_ch_idx].push_back(intersection(visible_rect, other_rect));
+-            }
+-
+-            rects[dma_ch_idx].push_back(visible_rect);
+-            pixel_used[dma_ch_idx] += pixels_needed;
++            all[dma_ch_idx].add(visible_rect, pixels_needed);
++            if (!bar)
++                tall[dma_ch_idx].add(visible_rect, pixels_needed);
+             win_idx++;
+             win_idx = (win_idx == mFirstFb) ? (win_idx + 1) : win_idx;
+             win_idx = min(win_idx, NUM_HW_WINDOWS - 1);
+diff --git a/libdisplay/ExynosOverlayDisplay.h b/libdisplay/ExynosOverlayDisplay.h
+index dd11ddd9cbd69083b1417dbf2bcf82d371e5923a..26e7a549fbbd10ead857363c726f8bdaa899dda9 100644
+--- a/libdisplay/ExynosOverlayDisplay.h
++++ b/libdisplay/ExynosOverlayDisplay.h
+@@ -103,6 +103,7 @@ class ExynosOverlayDisplay : public ExynosDisplay {
+         bool                     mRetry;
+         int                      mAllowedOverlays;
+         size_t                   mMaxWindowOverlapCnt;
++        bool                     mRelaxBars;
+ 
+     protected:
+         /* Methods */

@@ -13,6 +13,7 @@ Apply from the Android source root after syncing these revisions:
 | frameworks/native | LineageOS/android_frameworks_native | a96adf2c6e62dbb22299cd83bbb9ea4bc569e985 |
 | frameworks/opt/telephony | LineageOS/android_frameworks_opt_telephony | 3e3411c08a55b32f42dd5d7cbcd10bc33c12f705 |
 | hardware/lineage/interfaces | LineageOS/android_hardware_lineage_interfaces | 4f6225db0d3c8cda1f59641fe0d7e53bd5e6449a |
+| hardware/samsung_slsi/exynos | LineageOS/android_hardware_samsung_slsi_exynos | fb9857c5aa8923cc043b8f8a91bd24339c4bf528 |
 
 ```sh
 git -C art am ../device/samsung/chagalllte/patches/art/0001-art-Conditionally-remove-version-check-for-memfd_cre.patch
@@ -50,11 +51,21 @@ git -C hardware/lineage/interfaces am ../../../device/samsung/chagalllte/patches
 git -C hardware/lineage/interfaces am ../../../device/samsung/chagalllte/patches/hardware_lineage_interfaces/0002-radio-1.4-legacy-Place-emergency-calls-through-the-1.patch
 git -C hardware/lineage/interfaces am ../../../device/samsung/chagalllte/patches/hardware_lineage_interfaces/0003-radio-1.4-legacy-Find-the-backend-under-its-own-inst.patch
 git -C hardware/lineage/interfaces am ../../../device/samsung/chagalllte/patches/hardware_lineage_interfaces/0004-radio-1.4-legacy-Serve-AIDL-IRadioConfig-for-a-singl.patch
+git -C hardware/samsung_slsi/exynos am ../../../device/samsung/chagalllte/patches/hardware_samsung_slsi_exynos/0001-libhwc-Use-String8-c_str-in-the-dump.patch
+git -C hardware/samsung_slsi/exynos am ../../../device/samsung/chagalllte/patches/hardware_samsung_slsi_exynos/0002-hack-ExynosMPPv2-forceIncStrong.patch
+git -C hardware/samsung_slsi/exynos am ../../../device/samsung/chagalllte/patches/hardware_samsung_slsi_exynos/0003-ExynosMPP-Release-the-free-thread-through-its-refere.patch
+git -C hardware/samsung_slsi/exynos am ../../../device/samsung/chagalllte/patches/hardware_samsung_slsi_exynos/0004-libfimg4x-Fix-a-Wunreachable-code-loop-increment-com.patch
+git -C hardware/samsung_slsi/exynos am ../../../device/samsung/chagalllte/patches/hardware_samsung_slsi_exynos/0005-ExynosOverlayDisplay-Let-bar-sized-windows-exceed-th.patch
+git -C hardware/samsung_slsi/exynos am ../../../device/samsung/chagalllte/patches/hardware_samsung_slsi_exynos/0006-exynos-Take-the-kernel-headers-from-generated_kernel.patch
+git -C hardware/samsung_slsi/exynos am ../../../device/samsung/chagalllte/patches/hardware_samsung_slsi_exynos/0007-exynos-Install-the-HAL-modules-and-their-libraries-t.patch
 ```
 
 Do not reapply patches already present in the source tree.
 
 ## Other sources
+
+[libfimg4x, LineageOS change 331661](https://review.lineageos.org/c/LineageOS/android_hardware_samsung_slsi_exynos/+/331661),
+revision `22cb2234e2389f67d3589ee6c8e8c09786140bab`.
 
 | Project | Source | Revision |
 | --- | --- | --- |
