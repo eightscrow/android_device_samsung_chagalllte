@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: retiredtab-gerrit <you@example.com>
+Date: Tue, 12 Nov 2024 18:46:26 +0000
+Subject: Vfat: Do not set time_offset on mount
+
+The 3.4 FAT driver rejects unknown mount options, so the volume would
+fail to mount.
+
+[eightscrow: message written for this import; diff from
+https://github.com/retiredtab/LineageOS-build-manifests/blob/fff556b069db9f4bd09fd8f5836ef07a3483403f/21/UL-patches-2024/system_vold_remove_time_offset.diff;
+used the upstream switch instead of commenting out the line]
+---
+ fs/Vfat.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/fs/Vfat.cpp b/fs/Vfat.cpp
+index 3bab02f90b1f3152e030bd4a97afc5c39c96093a..e5fc1278f75784228fa9403da0846f8fb28290be 100644
+--- a/fs/Vfat.cpp
++++ b/fs/Vfat.cpp
+@@ -151,7 +151,7 @@ status_t DoMount(const std::string& source, const std::string& target, bool ro,
+     // determined at mount time. When this is false, the vfat driver will fall
+     // back to using sys_tz, which Android does not set by default, then assume
+     // local time == UTC.
+-    if (true) {
++    if (false) {
+         // Calculate the offset to use to adjust FAT timestamps to convert them
+         // from "local time" into unix epoch time. This assumes the current UTC
+         // offset of this device is the same as the device that wrote them. User
