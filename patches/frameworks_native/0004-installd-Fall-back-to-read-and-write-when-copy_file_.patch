@@ -1,0 +1,46 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:47 +0000
+Subject: installd: Fall back to read and write when copy_file_range fails
+
+copy_file_range(2) is missing before Linux 4.5 and works across file
+systems only since Linux 5.3.
+---
+ cmds/installd/utils.cpp | 17 +++++++++++++++++
+ 1 file changed, 17 insertions(+)
+
+diff --git a/cmds/installd/utils.cpp b/cmds/installd/utils.cpp
+index 2490683efe48d4627c353b19025dcabe83549d92..f932ceabe5f31ac2ff2a1eb57c2c9afc7a632c74 100644
+--- a/cmds/installd/utils.cpp
++++ b/cmds/installd/utils.cpp
+@@ -1616,6 +1616,20 @@ unique_fd mkdirs_recursive(const std::string& path, const std::string& root, uid
+     return traverse_path_recursive(path, root, true, mode, uid, gid, false, nullptr);
+ }
+ 
++// Copies up to `len` bytes with pread and pwrite, for kernels without
++// copy_file_range(2) and for file system pairs it does not support.
++static ssize_t copy_with_read_write(int src_fd, loff_t* in_off, int dst_fd, loff_t* out_off,
++                                    size_t len) {
++    char buf[16384];
++    ssize_t n = TEMP_FAILURE_RETRY(pread64(src_fd, buf, len < sizeof(buf) ? len : sizeof(buf),
++                                           *in_off));
++    if (n <= 0) return n;
++    if (!android::base::WriteFullyAtOffset(dst_fd, buf, n, *out_off)) return -1;
++    *in_off += n;
++    *out_off += n;
++    return n;
++}
++
+ bool copy_simple_file(int src_fd, int dst_fd, uid_t uid, gid_t gid, mode_t mode, size_t size,
+                       std::function<void(const char* msg)> errorHandler) {
+     loff_t in_off = 0;
+@@ -1623,6 +1637,9 @@ bool copy_simple_file(int src_fd, int dst_fd, uid_t uid, gid_t gid, mode_t mode,
+     size_t remaining = size;
+     while (remaining > 0) {
+         ssize_t copied = copy_file_range(src_fd, &in_off, dst_fd, &out_off, remaining, 0);
++        if (copied < 0 && (errno == ENOSYS || errno == EXDEV)) {
++            copied = copy_with_read_write(src_fd, &in_off, dst_fd, &out_off, remaining);
++        }
+         if (copied < 0) {
+             errorHandler("Failed to copy_file_range");
+             return false;

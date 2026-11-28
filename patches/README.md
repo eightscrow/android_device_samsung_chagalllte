@@ -10,6 +10,7 @@ Apply from the Android source root after syncing these revisions:
 | build/soong | LineageOS/android_build_soong | 9e72ec23b268f6f32465968f541fe71495307a10 |
 | frameworks/av | LineageOS/android_frameworks_av | e9b94b960f50279c64a227a2199840d969ff6626 |
 | frameworks/base | LineageOS/android_frameworks_base | d0a4045e5cac94152a46414201e21127eb1a5295 |
+| frameworks/native | LineageOS/android_frameworks_native | a96adf2c6e62dbb22299cd83bbb9ea4bc569e985 |
 
 ```sh
 git -C art apply ../device/samsung/chagalllte/patches/art/0001-art-Conditionally-remove-version-check-for-memfd_cre.patch
@@ -35,6 +36,10 @@ git -C frameworks/base apply ../../device/samsung/chagalllte/patches/frameworks_
 git -C frameworks/base apply ../../device/samsung/chagalllte/patches/frameworks_base/0016-AppWidgetManager-Deliver-updates-while-the-configura.patch
 git -C frameworks/base apply ../../device/samsung/chagalllte/patches/frameworks_base/0017-CpuTimeInStateCollector-Fall-back-to-proc-uid_time_i.patch
 git -C frameworks/base apply ../../device/samsung/chagalllte/patches/frameworks_base/0018-KeyguardUpdateMonitor-Honor-a-fingerprint-lockout-fo.patch
+git -C frameworks/native apply ../../device/samsung/chagalllte/patches/frameworks_native/0001-libbinder-make-threadpool-shrinking-non-fatal.patch
+git -C frameworks/native apply ../../device/samsung/chagalllte/patches/frameworks_native/0002-SurfaceFlinger-Disable-SF-HWC-backpressure.patch
+git -C frameworks/native apply ../../device/samsung/chagalllte/patches/frameworks_native/0003-dumpstate-Fall-back-to-waitpid-polling-without-pidfd.patch
+git -C frameworks/native apply ../../device/samsung/chagalllte/patches/frameworks_native/0004-installd-Fall-back-to-read-and-write-when-copy_file_.patch
 ```
 
 Do not reapply patches already present in the source tree.
