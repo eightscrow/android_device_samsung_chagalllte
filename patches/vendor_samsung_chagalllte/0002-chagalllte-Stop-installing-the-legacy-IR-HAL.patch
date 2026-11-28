@@ -1,0 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:44 +0000
+Subject: chagalllte: Stop installing the legacy IR HAL
+
+android.hardware.ir-service.samsung writes the IR node itself and loads
+no HAL module.
+---
+ chagalllte-vendor.mk | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/chagalllte-vendor.mk b/chagalllte-vendor.mk
+index fc005c37814391699cb1fb1a70fe2e0bfba5e9c8..c2f73bb45a8d5c415a7ab0576a099944da141f1c 100644
+--- a/chagalllte-vendor.mk
++++ b/chagalllte-vendor.mk
+@@ -18,7 +18,6 @@ PRODUCT_SOONG_NAMESPACES += \
+     vendor/samsung/chagalllte
+ 
+ PRODUCT_COPY_FILES += \
+-    vendor/samsung/chagalllte/proprietary/vendor/lib/hw/consumerir.universal5420.so:$(TARGET_COPY_OUT_VENDOR)/lib/hw/consumerir.universal5420.so \
+     vendor/samsung/chagalllte/proprietary/system/bin/gps.cer:/system/bin/gps.cer \
+     vendor/samsung/chagalllte/proprietary/vendor/bin/cbd:$(TARGET_COPY_OUT_VENDOR)/bin/cbd \
+     vendor/samsung/chagalllte/proprietary/vendor/bin/gpsd:$(TARGET_COPY_OUT_VENDOR)/bin/gpsd \
