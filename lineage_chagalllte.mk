@@ -32,6 +32,10 @@ PRODUCT_NOT_DEBUGGABLE_IN_USERDEBUG :=
 # APEX
 PRODUCT_COMPRESSED_APEX := false
 
+# ART
+# The 3.4 kernel lacks userfaultfd.
+PRODUCT_ENABLE_UFFD_GC := false
+
 # Device identifier. This must come after all inclusions
 PRODUCT_DEVICE := chagalllte
 PRODUCT_NAME := lineage_chagalllte
