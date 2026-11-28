@@ -1,17 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
 <device name="Android">
-    <item name="none">0</item>
-    <item name="screen.on">308</item>
-    <item name="screen.full">1021</item>
+    <item name="screen.on.display0">308</item>
+    <item name="screen.full.display0">1021</item>
     <item name="bluetooth.on">1</item>
     <item name="bluetooth.active">142</item>
+    <!-- The controller idle counter is unusable, so idle time is not costed. -->
+    <item name="bluetooth.controller.idle">0</item>
+    <item name="bluetooth.controller.rx">35.4</item>
+    <item name="bluetooth.controller.tx">35.4</item>
     <item name="wifi.on">1</item>
     <item name="wifi.scan">310</item>
     <item name="wifi.active">850</item>
     <item name="gps.on">1</item>
-    <item name="dsp.audio">75</item>
-    <item name="dsp.video">769</item>
-    <array name="cpu.speeds">
+    <item name="audio">75</item>
+    <item name="video">769</item>
+    <item name="radio.active">155</item>
+    <item name="radio.scanning">29</item>
+    <array name="radio.on">
+        <value>5.0</value>
+        <value>5.0</value>
+    </array>
+    <modem>
+        <sleep>5.0</sleep>
+        <idle>5.0</idle>
+        <active rat="DEFAULT">
+            <receive>155</receive>
+            <transmit level="0">155</transmit>
+            <transmit level="1">155</transmit>
+            <transmit level="2">155</transmit>
+            <transmit level="3">155</transmit>
+            <transmit level="4">155</transmit>
+        </active>
+    </modem>
+    <!-- IKS: one scaling policy for the four logical CPUs. The step order
+         must match scaling_available_frequencies of cpu0. -->
+    <array name="cpu.clusters.cores">
+        <value>4</value>
+    </array>
+    <item name="cpu.cluster_power.cluster0">0</item>
+    <array name="cpu.core_speeds.cluster0">
+        <value>2100000</value>
+        <value>2000000</value>
         <value>1900000</value>
         <value>1800000</value>
         <value>1700000</value>
@@ -34,11 +63,12 @@
         <value>300000</value>
         <value>250000</value>
         <value>200000</value>
+        <value>150000</value>
         <value>100000</value>
     </array>
-    <item name="cpu.idle">3.75</item>
-    <item name="wakeup.power">0.15</item>
-    <array name="cpu.active">
+    <array name="cpu.core_power.cluster0">
+        <value>594</value>
+        <value>594</value>
         <value>594</value>
         <value>574</value>
         <value>500</value>
@@ -60,9 +90,12 @@
         <value>88</value>
         <value>82</value>
         <value>79</value>
-        <value>77</value>
-        <value>76</value>
+        <value>79</value>
+        <value>79</value>
+        <value>79</value>
     </array>
+    <item name="cpu.active">0</item>
+    <item name="cpu.idle">3.75</item>
     <item name="battery.capacity">7900</item>
     <array name="wifi.batchedscan">
         <value>.0002</value>
