@@ -7,3 +7,6 @@
 
 # RIL APN database alias (bind mount point only, not recursive)
 /data/misc/radio/telephony    u:object_r:radio_apn_mount_file:s0
+
+# RIL
+/(vendor|system/vendor)/bin/hw/rild-samsung    u:object_r:rild_exec:s0

@@ -64,6 +64,11 @@ sed -i "s|system/etc|vendor/etc|g" $BLOB_ROOT/vendor/lib/libfloatingfeature.so
 sed -i "s|system/etc|vendor/etc|g" $BLOB_ROOT/vendor/lib/libsec-ril.so
 python3 "${MY_DIR}/patch-ril-apn-paths.py" "$BLOB_ROOT/vendor/lib/libsec-ril.so"
 
+# The RIL blobs link the Samsung libril. patch-ril-apn-paths.py checks
+# the hash of libsec-ril, so this step comes after it.
+"$ANDROID_ROOT"/prebuilts/extract-tools/linux-x86/bin/patchelf-0_9 --replace-needed libril.so libril-samsung.so $BLOB_ROOT/vendor/lib/libsec-ril.so
+"$ANDROID_ROOT"/prebuilts/extract-tools/linux-x86/bin/patchelf-0_9 --replace-needed libril.so libril-samsung.so $BLOB_ROOT/vendor/lib/libwrappergps.so
+
 # replace SSLv3_client_method with SSLv23_method
 sed -i "s/SSLv3_client_method/SSLv23_method\x00\x00\x00\x00\x00\x00/" $BLOB_ROOT/vendor/bin/gpsd
 

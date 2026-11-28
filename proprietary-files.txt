@@ -9,7 +9,7 @@ bin/gpsd:vendor/bin/gpsd|95039c455ef77db4a94d7e43ba9849c41e27adad
 etc/floating_feature.xml:vendor/etc/floating_feature.xml
 lib/hw/gps.default.so:vendor/lib/hw/gps.universal5420.so
 lib/libfloatingfeature.so:vendor/lib/libfloatingfeature.so
-lib/libwrappergps.so:vendor/lib/libwrappergps.so
+lib/libwrappergps.so:vendor/lib/libwrappergps.so|7a5548a8881790d595d4c54db214b2693247fc99|107c35e8afe80cf0d18f1ea0b76c7cf3bd6940ef
 
 # NXP Noise Cancelling
 vendor/etc/nxp/BargeIn/Tx_ControlParams_WIDEBAND_ANALOG_DOCK.txt
