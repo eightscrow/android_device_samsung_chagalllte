@@ -1,0 +1,2 @@
+# Bind the telephony provider directory for the RIL
+allow init radio_apn_mount_file:dir mounton;

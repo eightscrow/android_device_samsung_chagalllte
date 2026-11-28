@@ -4,3 +4,6 @@
 
 # IR
 /sys/devices/virtual/sec/sec_ir/ir_send        u:object_r:sysfs_sec_ir:s0
+
+# RIL APN database alias (bind mount point only, not recursive)
+/data/misc/radio/telephony    u:object_r:radio_apn_mount_file:s0
