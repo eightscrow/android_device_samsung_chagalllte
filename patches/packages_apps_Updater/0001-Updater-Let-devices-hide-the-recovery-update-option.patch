@@ -1,0 +1,42 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:19 +0000
+Subject: Updater: Let devices hide the recovery update option
+
+The setup wizard hides its recovery update page when Updater's
+config_hideRecoveryUpdate is true, but Updater does not define that
+resource, so devices whose recovery must not be replaced cannot hide
+the option. Define it, false by default, and apply it to the option in
+Updater's settings too.
+---
+ .../org/lineageos/updater/preferences/PreferencesScreen.kt   | 5 ++++-
+ app/src/main/res/values/config.xml                           | 2 ++
+ 2 files changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/app/src/main/java/org/lineageos/updater/preferences/PreferencesScreen.kt b/app/src/main/java/org/lineageos/updater/preferences/PreferencesScreen.kt
+index 4f3a2a4fab62288d93019f66287ffd5ef3380adc..d54a149f49b9e3ca3ba707dbc1252c49489d4326 100644
+--- a/app/src/main/java/org/lineageos/updater/preferences/PreferencesScreen.kt
++++ b/app/src/main/java/org/lineageos/updater/preferences/PreferencesScreen.kt
+@@ -38,7 +38,10 @@ fun PreferencesScreen() {
+     val repository = application.userPreferencesRepository
+     val batteryMonitor = application.batteryMonitor
+     val isABDevice = remember { DeviceInfoUtils.isABDevice }
+-    val showRecoveryUpdate = remember { installRecoveryScriptExists() }
++    val showRecoveryUpdate = remember {
++        installRecoveryScriptExists() &&
++            !context.resources.getBoolean(R.bool.config_hideRecoveryUpdate)
++    }
+     RegularScaffold(title = stringResource(R.string.display_name)) {
+         PreferencesContent(repository, batteryMonitor, isABDevice, showRecoveryUpdate)
+     }
+diff --git a/app/src/main/res/values/config.xml b/app/src/main/res/values/config.xml
+index b4f696a568376d4e57a9e608d5169eb6fb24919d..9f5f11390218251598d9430ac801e138514ffeb5 100644
+--- a/app/src/main/res/values/config.xml
++++ b/app/src/main/res/values/config.xml
+@@ -18,4 +18,6 @@
+ 
+     <!-- URL template for opening the device-specific downloads page from the update menu. -->
+     <string name="menu_downloads_url" translatable="false">https://download.lineageos.org/devices/<xliff:g id="device_name">%1$s</xliff:g>/builds</string>
++    <!-- Hide the option to update the recovery with the system, here and in the setup wizard. -->
++    <bool name="config_hideRecoveryUpdate">false</bool>
+ </resources>

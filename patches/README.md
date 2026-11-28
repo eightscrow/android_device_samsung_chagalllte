@@ -19,6 +19,7 @@ Apply from the Android source root after syncing these revisions:
 | packages/apps/Launcher3 | LineageOS/android_packages_apps_Launcher3 | 3e0e4f1955992788768547ae2c4115537bc957a6 |
 | packages/apps/Settings | LineageOS/android_packages_apps_Settings | 880d6688528d0534075501a1bcc31750765ca2a8 |
 | packages/apps/SetupWizard | LineageOS/android_packages_apps_SetupWizard | 1d158e23847b5d9f9523ce6cfc51df2b0c54f6cd |
+| packages/apps/Updater | LineageOS/android_packages_apps_Updater | 1445c6104ffb33123d4e449a60e3c054ed5a9ee0 |
 
 ```sh
 git -C art apply ../device/samsung/chagalllte/patches/art/0001-art-Conditionally-remove-version-check-for-memfd_cre.patch
@@ -78,6 +79,7 @@ git -C packages/apps/Launcher3 apply ../../../device/samsung/chagalllte/patches/
 git -C packages/apps/Launcher3 apply ../../../device/samsung/chagalllte/patches/packages_apps_Launcher3/0005-Taskbar-Skip-the-rotation-rebuild-of-a-taskbar-built.patch
 git -C packages/apps/Settings apply ../../../device/samsung/chagalllte/patches/packages_apps_Settings/0001-Settings-Offer-2G-network-protection-on-a-legacy-rad.patch
 git -C packages/apps/SetupWizard apply ../../../device/samsung/chagalllte/patches/packages_apps_SetupWizard/0001-SetupWizard-Offer-the-navigation-mode-when-a-navigat.patch
+git -C packages/apps/Updater apply ../../../device/samsung/chagalllte/patches/packages_apps_Updater/0001-Updater-Let-devices-hide-the-recovery-update-option.patch
 ```
 
 Do not reapply patches already present in the source tree.
