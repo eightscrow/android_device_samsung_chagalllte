@@ -37,4 +37,7 @@
 
     <!-- A scaled wallpaper layer cannot be composed by the HWC -->
     <item name="config_wallpaperMaxScale" format="float" type="dimen">1.0</item>
+
+    <!-- Smaller task snapshots keep system_server allocations within the 32-bit address space -->
+    <item name="config_highResTaskSnapshotScale" format="float" type="dimen">0.6</item>
 </resources>
