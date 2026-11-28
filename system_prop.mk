@@ -1,5 +1,6 @@
 #
 # Copyright (C) 2018 The LineageOS Project
+# Modified for chagalllte.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -17,6 +18,12 @@
 # Audio
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.config.vc_call_vol_steps=7
+
+# Power
+PRODUCT_PROPERTY_OVERRIDES += \
+    vendor.powerhal.disp.idle_support=false \
+    vendor.powerhal.interaction.min=1200 \
+    vendor.powerhal.interaction.max=2500
 
 # Radio
 PRODUCT_PROPERTY_OVERRIDES += \
