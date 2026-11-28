@@ -1,0 +1,43 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Pierre-Hugues Husson <phh@phh.me>
+Date: Tue, 7 May 2024 22:44:25 +0000
+Subject: Dont abort if the DnsHelper failed to init on BPF-less kernel
+
+[eightscrow: from
+https://github.com/MisterZtr/LineageOS_gsi/blob/7bf212f449d1aa253ebc97b1ab3c4924be88effa/patches/trebledroid/platform_packages_modules_DnsResolver/0001-Dont-abort-if-the-DnsHelper-failed-to-init-on-BPF-le.patch;
+adapted to the ADnsHelper_init() call in the DnsProxyListener
+constructor; skip the blocked check after a failed init]
+---
+ DnsProxyListener.cpp | 10 ++++++++--
+ 1 file changed, 8 insertions(+), 2 deletions(-)
+
+diff --git a/DnsProxyListener.cpp b/DnsProxyListener.cpp
+index f55d2c5df3d2fd83ff56efbc579bd28f70e19608..46f8173e36e191b19c16de0db7e36ce13ebedaf5 100644
+--- a/DnsProxyListener.cpp
++++ b/DnsProxyListener.cpp
+@@ -685,9 +685,12 @@ std::string makeThreadName(unsigned netId, uint32_t uid) {
+ extern "C" int ADnsHelper_init();
+ extern "C" int ADnsHelper_isUidNetworkingBlocked(uid_t, bool);
+ 
++// False if ADnsHelper_init() failed, as on kernels without eBPF.
++bool sDnsHelperReady = true;
++
+ bool isUidNetworkingBlocked(uid_t uid, unsigned netId) {
+     static const bool hasBPF = isAtLeastT();  // Related BPF maps were only mainlined from T.
+-    if (!hasBPF) return false;
++    if (!hasBPF || !sDnsHelperReady) return false;
+ 
+     // The enforceDnsUid is an OEM feature that sets DNS packet with AID_DNS instead of the
+     // application's UID. Its DNS packets are not subject to certain network restriction features.
+@@ -717,7 +720,10 @@ DnsProxyListener::DnsProxyListener() : FrameworkListener(SOCKET_NAME) {
+     mGetDnsNetIdCommand = std::make_unique<GetDnsNetIdCommand>();
+     registerCmd(mGetDnsNetIdCommand.get());
+ 
+-    if (ADnsHelper_init()) abort();
++    if (int ret = ADnsHelper_init()) {
++        LOG(ERROR) << __func__ << ": ADnsHelper_init failed " << strerror(-ret);
++        sDnsHelperReady = false;
++    }
+ }
+ 
+ void DnsProxyListener::Handler::spawn() {
