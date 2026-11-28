@@ -17,6 +17,12 @@
 
 include device/samsung/chagalllte/revived/revived.mk
 
+# The GApps flavor (CHAGALLLTE_WITH_GAPPS=true). Its version suffix
+# must be set before the LineageOS config below expands the version name.
+ifeq ($(CHAGALLLTE_WITH_GAPPS),true)
+include device/samsung/chagalllte/gapps/gapps.mk
+endif
+
 # Inherit from those products. Most specific first.
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 
