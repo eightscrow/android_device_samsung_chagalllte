@@ -39,7 +39,8 @@ PRODUCT_MANUFACTURER := samsung
 PRODUCT_GMS_CLIENTID_BASE := android-samsung
 
 PRODUCT_BUILD_PROP_OVERRIDES += \
-    PRODUCT_NAME=chagallltexx \
-    PRIVATE_BUILD_DESC="chagallltezh-user 6.0.1 MMB29K T805ZHU1CQB1 release-keys"
+    DeviceProduct=chagallltexx \
+    BuildDesc="chagallltezh-user 6.0.1 MMB29K T805ZHU1CQB1 release-keys"
 
 BUILD_FINGERPRINT := samsung/chagallltezh/chagalllte:6.0.1/MMB29K/T805ZHU1CQB1:user/release-keys
+BUILD_SYSTEM_FINGERPRINT := $(BUILD_FINGERPRINT)
