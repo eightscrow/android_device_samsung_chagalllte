@@ -1,0 +1,228 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:03 +0000
+Subject: exynos: Install the HAL modules and their libraries to vendor
+
+Android 17 always isolates the vendor linker namespaces, and the vendor
+libhardware does not search /system/lib/hw. Move gralloc, hwcomposer,
+memtrack and libstagefrighthw with every library they link, and name
+the header libraries that vendor modules do not get by default.
+---
+ gralloc/Android.mk          | 2 ++
+ libcsc/Android.mk           | 2 ++
+ libdisplay/Android.mk       | 2 ++
+ libexynosutils/Android.mk   | 2 ++
+ libgscaler/Android.mk       | 1 +
+ libhdmi_legacy/Android.mk   | 2 ++
+ libhwc/Android.mk           | 2 ++
+ libhwcutils/Android.mk      | 2 ++
+ libion_exynos/Android.mk    | 2 ++
+ libmemtrack/Android.mk      | 2 ++
+ libmpp/Android.mk           | 1 +
+ libscaler/Android.mk        | 1 +
+ libstagefrighthw/Android.mk | 1 +
+ libswconverter/Android.mk   | 1 +
+ libv4l2/Android.mk          | 1 +
+ libvideocodec/Android.mk    | 2 ++
+ 16 files changed, 26 insertions(+)
+
+diff --git a/gralloc/Android.mk b/gralloc/Android.mk
+index a9788e58487546705efc00d3c7153dd718ccc067..4215c1fe43aeeb59d1fea9f14a6515d3331d9a95 100644
+--- a/gralloc/Android.mk
++++ b/gralloc/Android.mk
+@@ -41,6 +41,8 @@ LOCAL_SRC_FILES := 	\
+ 	mapper.cpp
+ 
+ LOCAL_MODULE := gralloc.$(TARGET_BOARD_PLATFORM)
++LOCAL_VENDOR_MODULE := true
++LOCAL_HEADER_LIBRARIES += libhardware_headers
+ LOCAL_CFLAGS += -DLOG_TAG=\"gralloc\" -Wno-missing-field-initializers -DMALI_AFBC_GRALLOC=$(MALI_AFBC_GRALLOC)
+ 
+ ifeq ($(BOARD_USES_EXYNOS5_GRALLOC_RANGE_FLUSH), true)
+diff --git a/libcsc/Android.mk b/libcsc/Android.mk
+index 6b726ce1e2ebdbb89f5e6724efe4c5da8c3e0d95..d6e900125c33858daec8fb1f780197965e73a0d0 100644
+--- a/libcsc/Android.mk
++++ b/libcsc/Android.mk
+@@ -19,6 +19,8 @@ LOCAL_EXPORT_C_INCLUDE_DIRS := $(LOCAL_PATH)
+ LOCAL_CFLAGS :=
+ 
+ LOCAL_MODULE := libcsc
++LOCAL_VENDOR_MODULE := true
++LOCAL_HEADER_LIBRARIES += libcutils_headers libutils_headers
+ 
+ LOCAL_PRELINK_MODULE := false
+ 
+diff --git a/libdisplay/Android.mk b/libdisplay/Android.mk
+index 5266d8cf323353c0f6aafaff1aa74645965596a5..75a36fa1c407bfcd5c3130729cb8d3afeaffc8fb 100644
+--- a/libdisplay/Android.mk
++++ b/libdisplay/Android.mk
+@@ -52,6 +52,8 @@ LOCAL_SRC_FILES := \
+ include $(TOP)/hardware/samsung_slsi/$(TARGET_SOC)/libdisplaymodule/Android.mk
+ 
+ LOCAL_MODULE := libexynosdisplay
++LOCAL_VENDOR_MODULE := true
++LOCAL_HEADER_LIBRARIES += gl_headers libhardware_headers libhardware_legacy_headers
+ 
+ include $(TOP)/hardware/samsung_slsi/exynos/BoardConfigCFlags.mk
+ include $(BUILD_SHARED_LIBRARY)
+diff --git a/libexynosutils/Android.mk b/libexynosutils/Android.mk
+index 7cfb68456ab365edbf898cbf5d2a2ed8145b5dcb..15cbe5cf17c28a655f78fe6efe6395ceaefcbfde 100644
+--- a/libexynosutils/Android.mk
++++ b/libexynosutils/Android.mk
+@@ -28,6 +28,8 @@ LOCAL_SRC_FILES := ExynosMutex.cpp \
+ 		   Exynos_log.c
+ 
+ LOCAL_MODULE := libexynosutils
++LOCAL_VENDOR_MODULE := true
++LOCAL_HEADER_LIBRARIES += libhardware_headers
+ 
+ LOCAL_SRC_FILES += exynos_format_v4l2.c
+ LOCAL_C_INCLUDES += \
+diff --git a/libgscaler/Android.mk b/libgscaler/Android.mk
+index 9915effb69da5d1f71ecf7effec378aa283c4e78..adafad65d72f5d26fc14c89b7b474dcda3b4e25d 100644
+--- a/libgscaler/Android.mk
++++ b/libgscaler/Android.mk
+@@ -35,6 +35,7 @@ LOCAL_SRC_FILES := \
+ 	libgscaler.cpp
+ 
+ LOCAL_MODULE := libexynosgscaler
++LOCAL_VENDOR_MODULE := true
+ 
+ include $(TOP)/hardware/samsung_slsi/exynos/BoardConfigCFlags.mk
+ include $(BUILD_SHARED_LIBRARY)
+diff --git a/libhdmi_legacy/Android.mk b/libhdmi_legacy/Android.mk
+index f9abf3ae37a4bfae3682b2ffcac24c5624ad821a..36e8a7e61c87ab1b7a97ce853ec20c96ecc9cbba 100644
+--- a/libhdmi_legacy/Android.mk
++++ b/libhdmi_legacy/Android.mk
+@@ -53,6 +53,8 @@ endif
+ include $(TOP)/hardware/samsung_slsi/$(TARGET_SOC)/libhdmimodule/Android.mk
+ 
+ LOCAL_MODULE := libhdmi
++LOCAL_VENDOR_MODULE := true
++LOCAL_HEADER_LIBRARIES += gl_headers libhardware_headers libhardware_legacy_headers
+ 
+ include $(TOP)/hardware/samsung_slsi/exynos/BoardConfigCFlags.mk
+ include $(BUILD_SHARED_LIBRARY)
+diff --git a/libhwc/Android.mk b/libhwc/Android.mk
+index e00f6265cd5dc882c172817fa00e390dd6e42ba4..e94997665a18b6a9edf86984d18ae00c79ba0da2 100644
+--- a/libhwc/Android.mk
++++ b/libhwc/Android.mk
+@@ -118,6 +118,8 @@ LOCAL_HEADER_LIBRARIES += generated_kernel_headers
+ LOCAL_SRC_FILES := ExynosHWC.cpp
+ 
+ LOCAL_MODULE := hwcomposer.$(TARGET_BOARD_PLATFORM)
++LOCAL_VENDOR_MODULE := true
++LOCAL_HEADER_LIBRARIES += gl_headers libhardware_headers libhardware_legacy_headers
+ LOCAL_MODULE_TAGS := optional
+ 
+ include $(TOP)/hardware/samsung_slsi/exynos/BoardConfigCFlags.mk
+diff --git a/libhwcutils/Android.mk b/libhwcutils/Android.mk
+index 089e63d687c00992561c5950cabb09021f2670a1..55171d0507e1b71fe77419846979d314e858d8a7 100644
+--- a/libhwcutils/Android.mk
++++ b/libhwcutils/Android.mk
+@@ -101,6 +101,8 @@ endif
+ include $(TOP)/hardware/samsung_slsi/$(TARGET_SOC)/libhwcutilsmodule/Android.mk
+ 
+ LOCAL_MODULE := libhwcutils
++LOCAL_VENDOR_MODULE := true
++LOCAL_HEADER_LIBRARIES += gl_headers libhardware_headers libhardware_legacy_headers
+ 
+ include $(TOP)/hardware/samsung_slsi/exynos/BoardConfigCFlags.mk
+ include $(BUILD_SHARED_LIBRARY)
+diff --git a/libion_exynos/Android.mk b/libion_exynos/Android.mk
+index 777f37bd49ba6f1fb733b55d91ffd5907ce2b1ef..3ce08ec1e4aa43e830bc16d246b59e104feb5b48 100644
+--- a/libion_exynos/Android.mk
++++ b/libion_exynos/Android.mk
+@@ -21,6 +21,8 @@ LOCAL_SRC_FILES:= \
+ 	libion.cpp
+ 
+ LOCAL_MODULE := libion_exynos
++LOCAL_VENDOR_MODULE := true
++LOCAL_HEADER_LIBRARIES += libcutils_headers liblog_headers
+ 
+ LOCAL_MODULE_TAGS := optional
+ 
+diff --git a/libmemtrack/Android.mk b/libmemtrack/Android.mk
+index f8fbdac4fb07aa740174e3de1ec69ab4373a7fb0..38c54066203a459f8958a6c7da1a5720e2440c6f 100644
+--- a/libmemtrack/Android.mk
++++ b/libmemtrack/Android.mk
+@@ -23,4 +23,6 @@ LOCAL_C_INCLUDES += hardware/libhardware/include
+ LOCAL_SHARED_LIBRARIES := liblog
+ LOCAL_SRC_FILES := memtrack_exynos.c mali.c ion.c
+ LOCAL_MODULE := memtrack.$(TARGET_BOARD_PLATFORM)
++LOCAL_VENDOR_MODULE := true
++LOCAL_HEADER_LIBRARIES += libcutils_headers libhardware_headers
+ include $(BUILD_SHARED_LIBRARY)
+diff --git a/libmpp/Android.mk b/libmpp/Android.mk
+index 425e21f0ce4ce1f5a0cb44c8344ab6dc791e1fad..34ba0bc246360c225f91629337bb50f5a34efff0 100644
+--- a/libmpp/Android.mk
++++ b/libmpp/Android.mk
+@@ -30,6 +30,7 @@ LOCAL_HEADER_LIBRARIES += generated_kernel_headers
+ 
+ LOCAL_SRC_FILES := MppFactory.cpp
+ LOCAL_MODULE := libmpp
++LOCAL_VENDOR_MODULE := true
+ 
+ ifeq ($(BOARD_USES_FIMC), true)
+ LOCAL_SHARED_LIBRARIES += libexynosfimc
+diff --git a/libscaler/Android.mk b/libscaler/Android.mk
+index 6e22da430418a73c9e302ae24686b6764ea9b852..6980cdbfcac42bf63f7f5729fd686746a5927ca8 100644
+--- a/libscaler/Android.mk
++++ b/libscaler/Android.mk
+@@ -38,6 +38,7 @@ LOCAL_CFLAGS += -DSCALER_USE_PREMUL_FMT
+ endif
+ 
+ LOCAL_MODULE := libexynosscaler
++LOCAL_VENDOR_MODULE := true
+ 
+ include $(TOP)/hardware/samsung_slsi/exynos/BoardConfigCFlags.mk
+ include $(BUILD_SHARED_LIBRARY)
+diff --git a/libstagefrighthw/Android.mk b/libstagefrighthw/Android.mk
+index 7983b09a78cf27ba4a4981083fca64dc0112c9fd..d1851b6ad2986e445d5e1f64e3fba4e4c84d5aeb 100644
+--- a/libstagefrighthw/Android.mk
++++ b/libstagefrighthw/Android.mk
+@@ -35,6 +35,7 @@ LOCAL_SHARED_LIBRARIES :=    \
+         liblog
+ 
+ LOCAL_MODULE := libstagefrighthw
++LOCAL_VENDOR_MODULE := true
+ 
+ LOCAL_MODULE_TAGS := optional
+ include $(BUILD_SHARED_LIBRARY)
+diff --git a/libswconverter/Android.mk b/libswconverter/Android.mk
+index 1594173a4168bbd154d05dcba676550fe552cb9e..1abb784a53d90239191953d2ce6c606b5ad77daf 100644
+--- a/libswconverter/Android.mk
++++ b/libswconverter/Android.mk
+@@ -37,6 +37,7 @@ LOCAL_C_INCLUDES := \
+ 	$(TOP)/hardware/samsung_slsi/exynos/include
+ 
+ LOCAL_MODULE := libswconverter
++LOCAL_VENDOR_MODULE := true
+ 
+ LOCAL_PRELINK_MODULE := false
+ 
+diff --git a/libv4l2/Android.mk b/libv4l2/Android.mk
+index dda8282a1b1a11d908069c36f493f49dc53c238f..fab81d353d48a1220b68228f4848a8ff75b7a901 100644
+--- a/libv4l2/Android.mk
++++ b/libv4l2/Android.mk
+@@ -33,6 +33,7 @@ LOCAL_SHARED_LIBRARIES := \
+ 	libexynosutils 
+ 
+ LOCAL_MODULE := libexynosv4l2
++LOCAL_VENDOR_MODULE := true
+ LOCAL_PRELINK_MODULE := false
+ 
+ include $(TOP)/hardware/samsung_slsi/exynos/BoardConfigCFlags.mk
+diff --git a/libvideocodec/Android.mk b/libvideocodec/Android.mk
+index 741067d3431e98e1e93cc56cfb7098ae79ddb42e..ee091b750ee9616245f7537374f59ef8ed5c044a 100644
+--- a/libvideocodec/Android.mk
++++ b/libvideocodec/Android.mk
+@@ -76,6 +76,8 @@ endif
+ LOCAL_SHARED_LIBRARIES = libion
+ 
+ LOCAL_MODULE := libExynosVideoApi
++LOCAL_VENDOR_MODULE := true
++LOCAL_HEADER_LIBRARIES += libutils_headers
+ LOCAL_MODULE_TAGS := optional
+ LOCAL_PRELINK_MODULE := false
+ LOCAL_ARM_MODE := arm
