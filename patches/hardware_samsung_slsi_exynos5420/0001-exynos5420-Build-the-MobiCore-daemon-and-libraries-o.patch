@@ -1,0 +1,41 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: retiredtab-gerrit <you@example.com>
+Date: Thu, 21 Nov 2024 21:28:34 +0000
+Subject: exynos5420: Build the MobiCore daemon and libraries outside vendor
+
+[eightscrow: message written for this import; diff from
+https://github.com/retiredtab/LineageOS-build-manifests/blob/fff556b069db9f4bd09fd8f5836ef07a3483403f/21/exynos5420/hardware_samsung_slsi_exynos5420.diff;
+kept only the mobicore/daemon hunks, with the lines deleted instead of
+commented out]
+---
+ mobicore/daemon/Android.mk | 3 ---
+ 1 file changed, 3 deletions(-)
+
+diff --git a/mobicore/daemon/Android.mk b/mobicore/daemon/Android.mk
+index d593a2754627afe886bf95e4795372b3ebad3b0e..fffc3027a31b0de01c0ace3165240f1c434f1870 100644
+--- a/mobicore/daemon/Android.mk
++++ b/mobicore/daemon/Android.mk
+@@ -10,7 +10,6 @@ LOCAL_PATH := $(call my-dir)
+ # =============================================================================
+ include $(CLEAR_VARS)
+ LOCAL_MODULE := libMcClient
+-LOCAL_VENDOR_MODULE := true
+ LOCAL_MODULE_TAGS := optional
+ LOCAL_C_INCLUDES += $(GLOBAL_INCLUDES)
+ LOCAL_SHARED_LIBRARIES += $(GLOBAL_LIBRARIES) liblog
+@@ -49,7 +48,6 @@ include $(BUILD_SHARED_LIBRARY)
+ include $(CLEAR_VARS)
+ 
+ LOCAL_MODULE := mcDriverDaemon
+-LOCAL_VENDOR_MODULE := true
+ LOCAL_MODULE_TAGS := optional
+ LOCAL_CFLAGS += -include buildTag.h
+ LOCAL_CFLAGS += -DLOG_TAG=\"McDaemon\"
+@@ -89,7 +87,6 @@ include $(BUILD_EXECUTABLE)
+ include $(CLEAR_VARS)
+ 
+ LOCAL_MODULE := libMcRegistry
+-LOCAL_VENDOR_MODULE := true
+ LOCAL_MODULE_TAGS := optional
+ LOCAL_CFLAGS += -DLOG_TAG=\"McRegistry\"
+ LOCAL_C_INCLUDES += $(GLOBAL_INCLUDES)

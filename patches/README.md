@@ -14,6 +14,7 @@ Apply from the Android source root after syncing these revisions:
 | frameworks/opt/telephony | LineageOS/android_frameworks_opt_telephony | 3e3411c08a55b32f42dd5d7cbcd10bc33c12f705 |
 | hardware/lineage/interfaces | LineageOS/android_hardware_lineage_interfaces | 4f6225db0d3c8cda1f59641fe0d7e53bd5e6449a |
 | hardware/samsung_slsi/exynos | LineageOS/android_hardware_samsung_slsi_exynos | fb9857c5aa8923cc043b8f8a91bd24339c4bf528 |
+| hardware/samsung_slsi/exynos5420 | exynos5420/android_hardware_samsung_slsi_exynos5420 | 3058e274d99531967f68eaa1f2569616db518e3e |
 
 ```sh
 git -C art am ../device/samsung/chagalllte/patches/art/0001-art-Conditionally-remove-version-check-for-memfd_cre.patch
@@ -58,6 +59,9 @@ git -C hardware/samsung_slsi/exynos am ../../../device/samsung/chagalllte/patche
 git -C hardware/samsung_slsi/exynos am ../../../device/samsung/chagalllte/patches/hardware_samsung_slsi_exynos/0005-ExynosOverlayDisplay-Let-bar-sized-windows-exceed-th.patch
 git -C hardware/samsung_slsi/exynos am ../../../device/samsung/chagalllte/patches/hardware_samsung_slsi_exynos/0006-exynos-Take-the-kernel-headers-from-generated_kernel.patch
 git -C hardware/samsung_slsi/exynos am ../../../device/samsung/chagalllte/patches/hardware_samsung_slsi_exynos/0007-exynos-Install-the-HAL-modules-and-their-libraries-t.patch
+git -C hardware/samsung_slsi/exynos5420 am ../../../device/samsung/chagalllte/patches/hardware_samsung_slsi_exynos5420/0001-exynos5420-Build-the-MobiCore-daemon-and-libraries-o.patch
+git -C hardware/samsung_slsi/exynos5420 am ../../../device/samsung/chagalllte/patches/hardware_samsung_slsi_exynos5420/0002-exynos5420-Take-the-kernel-headers-from-generated_ke.patch
+git -C hardware/samsung_slsi/exynos5420 am ../../../device/samsung/chagalllte/patches/hardware_samsung_slsi_exynos5420/0003-exynos5420-Install-libhwjpeg-to-vendor.patch
 ```
 
 Do not reapply patches already present in the source tree.
