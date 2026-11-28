@@ -58,6 +58,7 @@ TARGET_VENDOR_PROP += device/samsung/chagalllte/vendor.prop
 BOARD_PROVIDES_LIBRIL := true
 BOARD_MODEM_TYPE := xmm7260
 $(call soong_config_set,samsungVars,modem_type,$(BOARD_MODEM_TYPE))
+$(call soong_config_set_bool,samsungVars,ril_legacy_gw_signal,true)
 
 # SELinux
 include device/lineage/sepolicy/libperfmgr/sepolicy.mk
