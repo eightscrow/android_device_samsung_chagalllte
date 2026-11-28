@@ -22,6 +22,7 @@ Apply from the Android source root after syncing these revisions:
 | packages/apps/Updater | LineageOS/android_packages_apps_Updater | 1445c6104ffb33123d4e449a60e3c054ed5a9ee0 |
 | packages/apps/WallpaperPicker2 | LineageOS/android_packages_apps_WallpaperPicker2 | faf11f2e8e1e36b07e3163831d34190ab7187265 |
 | packages/modules/Connectivity | LineageOS/android_packages_modules_Connectivity | 7c04d866538e6f689823b769fb5c1e614ca0e295 |
+| packages/modules/DnsResolver | platform/packages/modules/DnsResolver | 0aeaf9d222ec761b9e0443a01c7a06590b9d1b4f |
 
 ```sh
 git -C art am ../device/samsung/chagalllte/patches/art/0001-art-Conditionally-remove-version-check-for-memfd_cre.patch
@@ -94,6 +95,7 @@ git -C packages/modules/Connectivity am ../../../device/samsung/chagalllte/patch
 git -C packages/modules/Connectivity am ../../../device/samsung/chagalllte/patches/packages_modules_Connectivity/0008-ClatCoordinator-Start-clatd-without-the-cookie-tag-m.patch
 git -C packages/modules/Connectivity am ../../../device/samsung/chagalllte/patches/packages_modules_Connectivity/0009-libnetworkstats-Read-interface-stats-from-xt_qtaguid.patch
 git -C packages/modules/Connectivity am ../../../device/samsung/chagalllte/patches/packages_modules_Connectivity/0010-libnetworkstats-Read-UID-stats-from-xt_qtaguid-witho.patch
+git -C packages/modules/DnsResolver am ../../../device/samsung/chagalllte/patches/packages_modules_DnsResolver/0001-Dont-abort-if-the-DnsHelper-failed-to-init-on-BPF-le.patch
 ```
 
 Do not reapply patches already present in the source tree.
