@@ -19,6 +19,9 @@ include device/samsung/chagall-common/BoardConfigCommon.mk
 
 LOCAL_PATH := device/samsung/chagalllte
 
+# OTA package additions
+TARGET_RELEASETOOLS_EXTENSIONS := $(LOCAL_PATH)
+
 # Include path
 TARGET_SPECIFIC_HEADER_PATH += $(LOCAL_PATH)/include
 $(call soong_config_set,samsungVars,target_specific_header_path,device/samsung/chagalllte/include)
