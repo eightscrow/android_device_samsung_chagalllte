@@ -1,0 +1,31 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:40 +0000
+Subject: BandwidthController: Add owner rules for the xt_qtaguid UID counters
+
+xt_qtaguid counts traffic per UID only for packets that an owner match
+looks at. Without eBPF the bandwidth chains have no such match, so the
+per-app data usage stays empty. Add a socket owner match to bw_INPUT
+and bw_OUTPUT.
+---
+ server/BandwidthController.cpp | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/server/BandwidthController.cpp b/server/BandwidthController.cpp
+index 0f3d2d21e5902a414233af7eff72145ce81a4042..530917143ebc8a7a0064a7042a3cbd17e915d7d5 100644
+--- a/server/BandwidthController.cpp
++++ b/server/BandwidthController.cpp
+@@ -266,6 +266,13 @@ std::vector<std::string> getBasicAccountingCommands() {
+                                           cmd == "-A bw_happy_box -j bw_data_saver";
+                                }),
+                 ipt_basic_accounting_commands.end());
++        // xt_qtaguid counts per UID only for packets that an owner match
++        // looks at; these rules feed the per-app data usage.
++        auto filterEnd = std::find(ipt_basic_accounting_commands.begin(),
++                                   ipt_basic_accounting_commands.end(), "COMMIT");
++        ipt_basic_accounting_commands.insert(filterEnd,
++                                             {"-A bw_INPUT -m owner --socket-exists",
++                                              "-A bw_OUTPUT -m owner --socket-exists"});
+     }
+     return ipt_basic_accounting_commands;
+ }

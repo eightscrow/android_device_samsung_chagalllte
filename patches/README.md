@@ -27,6 +27,7 @@ Apply from the Android source root after syncing these revisions:
 | system/libhwbinder | platform/system/libhwbinder | 2f5282448223b97c541181a5b94a05c2ac17ff17 |
 | system/memory/libmeminfo | platform/system/memory/libmeminfo | d59c960b1fb93377bf68664918031ea5fe709f89 |
 | system/memory/lmkd | platform/system/memory/lmkd | c3601e823bd07c9c190f67e2f9bc7486e4978328 |
+| system/netd | LineageOS/android_system_netd | fb7e47052620fd1139522e2b3d1343c8680f7c0f |
 
 ```sh
 git -C art am ../device/samsung/chagalllte/patches/art/0001-art-Conditionally-remove-version-check-for-memfd_cre.patch
@@ -106,6 +107,8 @@ git -C system/core am ../../device/samsung/chagalllte/patches/system_core/0003-t
 git -C system/libhwbinder am ../../device/samsung/chagalllte/patches/system_libhwbinder/0001-Don-t-crash-Binder-threadpool-cannot-be-shrunk-after.patch
 git -C system/memory/libmeminfo am ../../../device/samsung/chagalllte/patches/system_memory_libmeminfo/0001-libmeminfo-Skip-the-GPU-memory-map-when-it-is-missin.patch
 git -C system/memory/lmkd am ../../../device/samsung/chagalllte/patches/system_memory_lmkd/0001-lmkd-Skip-monitor-initialization-with-the-in-kernel-.patch
+git -C system/netd am ../../device/samsung/chagalllte/patches/system_netd/0001-BandwidthController-Skip-the-xt_bpf-rules-on-kernels.patch
+git -C system/netd am ../../device/samsung/chagalllte/patches/system_netd/0002-BandwidthController-Add-owner-rules-for-the-xt_qtagu.patch
 ```
 
 Do not reapply patches already present in the source tree.
