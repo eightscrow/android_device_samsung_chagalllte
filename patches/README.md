@@ -25,6 +25,7 @@ Apply from the Android source root after syncing these revisions:
 | packages/modules/DnsResolver | platform/packages/modules/DnsResolver | 0aeaf9d222ec761b9e0443a01c7a06590b9d1b4f |
 | system/core | LineageOS/android_system_core | 65d661b1a536701e8b118be4e9728d7b5ca727c9 |
 | system/libhwbinder | platform/system/libhwbinder | 2f5282448223b97c541181a5b94a05c2ac17ff17 |
+| system/memory/libmeminfo | platform/system/memory/libmeminfo | d59c960b1fb93377bf68664918031ea5fe709f89 |
 
 ```sh
 git -C art apply ../device/samsung/chagalllte/patches/art/0001-art-Conditionally-remove-version-check-for-memfd_cre.patch
@@ -102,6 +103,7 @@ git -C system/core apply ../../device/samsung/chagalllte/patches/system_core/000
 git -C system/core apply ../../device/samsung/chagalllte/patches/system_core/0002-libprocessgroup-Wait-on-cgroup.procs-when-the-hierar.patch
 git -C system/core apply ../../device/samsung/chagalllte/patches/system_core/0003-tombstoned-Restore-the-fallback-for-kernels-without-.patch
 git -C system/libhwbinder apply ../../device/samsung/chagalllte/patches/system_libhwbinder/0001-Don-t-crash-Binder-threadpool-cannot-be-shrunk-after.patch
+git -C system/memory/libmeminfo apply ../../../device/samsung/chagalllte/patches/system_memory_libmeminfo/0001-libmeminfo-Skip-the-GPU-memory-map-when-it-is-missin.patch
 ```
 
 Do not reapply patches already present in the source tree.
