@@ -1,0 +1,100 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:18 +0000
+Subject: SetupWizard: Offer the navigation mode when a navigation bar is shown
+
+A device with an app switch key skips the navigation page and is set
+to three button navigation, and gesture navigation is not enabled at
+the start of setup. Some such devices also show a navigation bar, for
+example a tablet that keeps its taskbar next to the hardware keys, and
+the navigation mode applies to that bar. Treat a device as hardware
+navigation only when it shows no navigation bar.
+---
+ .../settings/NavigationSettingsActivity.kt    | 10 ++------
+ .../setupwizard/util/SetupWizardUtils.kt      | 24 +++++++++++++++----
+ 2 files changed, 21 insertions(+), 13 deletions(-)
+
+diff --git a/app/src/main/java/org/lineageos/setupwizard/settings/NavigationSettingsActivity.kt b/app/src/main/java/org/lineageos/setupwizard/settings/NavigationSettingsActivity.kt
+index d1066436c529af4393436934bbcf46136f9eb464..ea5659bb4ae8f53fde0d55ddd54cb2750e413c9c 100644
+--- a/app/src/main/java/org/lineageos/setupwizard/settings/NavigationSettingsActivity.kt
++++ b/app/src/main/java/org/lineageos/setupwizard/settings/NavigationSettingsActivity.kt
+@@ -15,7 +15,6 @@ import com.google.android.material.button.MaterialButton
+ import com.google.android.material.button.MaterialButtonToggleGroup
+ import com.google.android.material.materialswitch.MaterialSwitch
+ import lineageos.providers.LineageSettings
+-import org.lineageos.internal.util.DeviceKeysConstants.KEY_MASK_APP_SWITCH
+ import org.lineageos.setupwizard.DISABLE_NAV_KEYS
+ import org.lineageos.setupwizard.NAVIGATION_OPTION_KEY
+ import org.lineageos.setupwizard.R
+@@ -36,12 +35,6 @@ class NavigationSettingsActivity : BaseSetupWizardActivity() {
+ 
+         val navBarEnabled = SetupWizardApp.settingsBundle.getBoolean(DISABLE_NAV_KEYS, false)
+ 
+-        val deviceKeys =
+-            resources.getInteger(
+-                org.lineageos.platform.internal.R.integer.config_deviceHardwareKeys
+-            )
+-        val hasHomeKey = (deviceKeys and KEY_MASK_APP_SWITCH) != 0
+-
+         setDescriptionText(getString(R.string.navigation_summary))
+ 
+         val modeGroup = findViewById<MaterialButtonToggleGroup>(R.id.navigation_mode_group)
+@@ -84,7 +77,8 @@ class NavigationSettingsActivity : BaseSetupWizardActivity() {
+             available--
+         }
+ 
+-        if (!navBarEnabled && hasHomeKey || available <= 1) {
++        val hardwareOnly = !navBarEnabled && SetupWizardUtils.hasOnlyHardwareNavigation(this)
++        if (hardwareOnly || available <= 1) {
+             SetupWizardApp.settingsBundle.putString(
+                 NAVIGATION_OPTION_KEY,
+                 NAV_BAR_MODE_3BUTTON_OVERLAY,
+diff --git a/app/src/main/java/org/lineageos/setupwizard/util/SetupWizardUtils.kt b/app/src/main/java/org/lineageos/setupwizard/util/SetupWizardUtils.kt
+index 69d99cdb797144a16847c1e64dea6a8dfc45a250..92d4ea0c67848bd565deeaa76d979f462b2f53a5 100644
+--- a/app/src/main/java/org/lineageos/setupwizard/util/SetupWizardUtils.kt
++++ b/app/src/main/java/org/lineageos/setupwizard/util/SetupWizardUtils.kt
+@@ -32,6 +32,8 @@ import android.telephony.SubscriptionManager
+ import android.telephony.TelephonyManager
+ import android.telephony.TelephonyManager.PHONE_TYPE_GSM
+ import android.util.Log
++import android.view.Display
++import android.view.WindowManagerGlobal
+ import android.view.WindowManagerPolicyConstants.NAV_BAR_MODE_GESTURAL
+ import android.view.WindowManagerPolicyConstants.NAV_BAR_MODE_GESTURAL_OVERLAY
+ import com.google.android.setupcompat.util.ResultCodes.RESULT_SKIP
+@@ -145,6 +147,22 @@ object SetupWizardUtils {
+     fun isPackageInstalled(context: Context, packageName: String): Boolean =
+         runCatching { context.packageManager.getPackageInfo(packageName, GET_ACTIVITIES) }.isSuccess
+ 
++    /**
++     * True when the device has an app switch key and shows no navigation bar, so the navigation
++     * mode has nothing to apply to.
++     */
++    fun hasOnlyHardwareNavigation(context: Context): Boolean {
++        val deviceKeys =
++            context.resources.getInteger(
++                org.lineageos.platform.internal.R.integer.config_deviceHardwareKeys
++            )
++        if ((deviceKeys and KEY_MASK_APP_SWITCH) == 0) {
++            return false
++        }
++        val windowManager = WindowManagerGlobal.getWindowManagerService() ?: return false
++        return !windowManager.hasNavigationBar(Display.DEFAULT_DISPLAY)
++    }
++
+     fun enableGesturalNavigation(context: Context) {
+         if (isManagedProfile(context)) {
+             return
+@@ -152,11 +170,7 @@ object SetupWizardUtils {
+         if (!isPackageInstalled(context, NAV_BAR_MODE_GESTURAL_OVERLAY)) {
+             return
+         }
+-        val deviceKeys =
+-            context.resources.getInteger(
+-                org.lineageos.platform.internal.R.integer.config_deviceHardwareKeys
+-            )
+-        if ((deviceKeys and KEY_MASK_APP_SWITCH) != 0) {
++        if (hasOnlyHardwareNavigation(context)) {
+             return
+         }
+         val navigationMode =
