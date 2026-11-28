@@ -1,0 +1,65 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:21 +0000
+Subject: WallpaperPicker2: Key cached resource images by thumbnail and build
+
+The disk cache key holds only the package and resource id, so a
+thumbnail and a full decode of the same resource share an entry, and an
+image decoded before a system update outlives the resource it came
+from. Add the thumbnail flag and the build time to the key.
+---
+ src/com/android/wallpaper/asset/ResourceAsset.java | 13 ++++++++++++-
+ 1 file changed, 12 insertions(+), 1 deletion(-)
+
+diff --git a/src/com/android/wallpaper/asset/ResourceAsset.java b/src/com/android/wallpaper/asset/ResourceAsset.java
+index 4b194ba87e35dd62b8bc33f973a45153697a61a9..488ae11a45a608e19df2b8f3a0099857d0806d6c 100755
+--- a/src/com/android/wallpaper/asset/ResourceAsset.java
++++ b/src/com/android/wallpaper/asset/ResourceAsset.java
+@@ -19,6 +19,7 @@ import android.content.Context;
+ import android.content.res.Resources;
+ import android.graphics.drawable.ColorDrawable;
+ import android.graphics.drawable.Drawable;
++import android.os.Build;
+ import android.widget.ImageView;
+ 
+ import androidx.annotation.Nullable;
+@@ -139,7 +140,7 @@ public class ResourceAsset extends StreamableAsset {
+      */
+     public Key getKey() {
+         if (mKey == null) {
+-            mKey = new PackageResourceKey(mRes, mResId);
++            mKey = new PackageResourceKey(mRes, mResId, mIsThumbnail);
+         }
+         return mKey;
+     }
+@@ -169,10 +170,16 @@ public class ResourceAsset extends StreamableAsset {
+     protected static class PackageResourceKey implements Key {
+         protected String mPackageName;
+         protected int mResId;
++        protected boolean mIsThumbnail;
+ 
+         public PackageResourceKey(Resources res, int resId) {
++            this(res, resId, false);
++        }
++
++        public PackageResourceKey(Resources res, int resId, boolean isThumbnail) {
+             mPackageName = res.getResourcePackageName(resId);
+             mResId = resId;
++            mIsThumbnail = isThumbnail;
+         }
+ 
+         @Override
+@@ -203,9 +210,13 @@ public class ResourceAsset extends StreamableAsset {
+          * Returns an inexpensively calculated {@link String} suitable for use as a disk cache key.
+          */
+         protected String getCacheKey() {
++            // A thumbnail is decoded differently, and a system update can replace the resource
++            // under the same id, so both are part of the key
+             return "PackageResourceKey{"
+                     + "packageName=" + mPackageName
+                     + ",resId=" + mResId
++                    + ",thumbnail=" + mIsThumbnail
++                    + ",build=" + Build.TIME
+                     + '}';
+         }
+     }

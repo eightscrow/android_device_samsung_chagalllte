@@ -1,0 +1,39 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:20 +0000
+Subject: WallpaperPicker2: Decode thumbnail resources at full size
+
+ResourceAssetLoader decodes a resource that is not marked as a
+thumbnail with an inSampleSize of 8, so dedicated thumbnail resources
+reach the picker grid at an eighth of their size.
+---
+ src/com/android/wallpaper/model/AppResourceWallpaperInfo.java | 2 +-
+ src/com/android/wallpaper/model/PartnerWallpaperInfo.java     | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/src/com/android/wallpaper/model/AppResourceWallpaperInfo.java b/src/com/android/wallpaper/model/AppResourceWallpaperInfo.java
+index 699360aa0e0f49408e3fa068a1569751b64e0432..15b9dd8d1786864f3cece2e8070e38b100fb6070 100755
+--- a/src/com/android/wallpaper/model/AppResourceWallpaperInfo.java
++++ b/src/com/android/wallpaper/model/AppResourceWallpaperInfo.java
+@@ -131,7 +131,7 @@ public class AppResourceWallpaperInfo extends WallpaperInfo {
+     public Asset getThumbAsset(Context context) {
+         if (mThumbAsset == null) {
+             Resources res = getPackageResources(context);
+-            mThumbAsset = new ResourceAsset(res, mThumbRes);
++            mThumbAsset = new ResourceAsset(res, mThumbRes, true);
+         }
+         return mThumbAsset;
+     }
+diff --git a/src/com/android/wallpaper/model/PartnerWallpaperInfo.java b/src/com/android/wallpaper/model/PartnerWallpaperInfo.java
+index 379d96b358d582d7f611f742ac82a08d255f0361..411f1b0efe449f9ecd7ef93d641b32d15b886c85 100755
+--- a/src/com/android/wallpaper/model/PartnerWallpaperInfo.java
++++ b/src/com/android/wallpaper/model/PartnerWallpaperInfo.java
+@@ -135,7 +135,7 @@ public class PartnerWallpaperInfo extends DefaultWallpaperInfo {
+     public Asset getThumbAsset(Context context) {
+         if (mThumbAsset == null) {
+             Resources partnerRes = getPartnerResources(context);
+-            mThumbAsset = new ResourceAsset(partnerRes, mThumbRes);
++            mThumbAsset = new ResourceAsset(partnerRes, mThumbRes, true);
+         }
+         return mThumbAsset;
+     }
