@@ -2,7 +2,10 @@
 # Vendor security patch level 2016-07-01
 
 # GPS
-bin/gpsd:vendor/bin/gpsd
+# gps.cer and gpsd with the week rollover fix, pinned from
+# exynos5420/android_vendor_samsung_chagalllte 3aaa296
+bin/gps.cer:system/bin/gps.cer|34db254b4d20a2d56dd3d130f6d4635aa4dd6ec1
+bin/gpsd:vendor/bin/gpsd|95039c455ef77db4a94d7e43ba9849c41e27adad
 etc/floating_feature.xml:vendor/etc/floating_feature.xml
 lib/hw/gps.default.so:vendor/lib/hw/gps.universal5420.so
 lib/libfloatingfeature.so:vendor/lib/libfloatingfeature.so
