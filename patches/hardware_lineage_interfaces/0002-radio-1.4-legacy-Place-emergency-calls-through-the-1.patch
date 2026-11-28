@@ -1,0 +1,114 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:53 +0000
+Subject: radio: 1.4-legacy: Place emergency calls through the 1.0 dial
+
+A 1.0 modem places an emergency call for a dialed emergency number, as
+the framework relied on before IRadio 1.4. A 1.0 dial cannot mark a test
+call, so tests are refused.
+---
+ radio/1.4/legacy/Radio.cpp         | 15 +++++++++++++--
+ radio/1.4/legacy/RadioResponse.cpp | 18 ++++++++++++++++++
+ radio/1.4/legacy/RadioResponse.h   | 13 +++++++++++++
+ 3 files changed, 44 insertions(+), 2 deletions(-)
+
+diff --git a/radio/1.4/legacy/Radio.cpp b/radio/1.4/legacy/Radio.cpp
+index 73f685471d1a063d7065826028f6bc3b1c82388b..b38ab3d56ba8606722e0b6ff1485d5c0468b6815 100644
+--- a/radio/1.4/legacy/Radio.cpp
++++ b/radio/1.4/legacy/Radio.cpp
+@@ -85,6 +85,8 @@ Return<void> Radio::setResponseFunctions(const sp<V1_0::IRadioResponse>& radioRe
+                                          const sp<V1_0::IRadioIndication>& radioIndication) {
+     mRadioResponse->mRealRadioResponse = V1_4::IRadioResponse::castFrom(radioResponse);
+     mRadioIndication->mRealRadioIndication = V1_4::IRadioIndication::castFrom(radioIndication);
++    // Serials of a previous client must not match the requests of this one.
++    mRadioResponse->clearEmergencyDialSerials();
+     WRAP_V1_0_CALL(setResponseFunctions, mRadioResponse, mRadioIndication);
+ }
+ 
+@@ -854,8 +856,17 @@ Return<void> Radio::emergencyDial(int32_t serial, const V1_0::Dial& dialInfo,
+     MAYBE_WRAP_V1_4_CALL(emergencyDial, serial, dialInfo, categories, urns, routing,
+                          hasKnownUserIntentEmergency, isTesting);
+ 
+-    // TODO implement
+-    return Void();
++    // A 1.0 dial cannot mark a call as a test, so a test must not reach the
++    // modem as a real emergency call.
++    if (isTesting) {
++        RESPOND(emergencyDialResponse, responseInfo(serial, V1_0::RadioError::INTERNAL_ERR));
++    }
++
++    // A 1.0 modem places an emergency call for an emergency number that it
++    // is asked to dial, as the framework relied on before IRadio 1.4. The
++    // dialResponse of this serial goes back as emergencyDialResponse.
++    mRadioResponse->addEmergencyDialSerial(serial);
++    WRAP_V1_0_CALL(dial, serial, dialInfo);
+ }
+ 
+ Return<void> Radio::startNetworkScan_1_4(int32_t serial, const V1_2::NetworkScanRequest& request) {
+diff --git a/radio/1.4/legacy/RadioResponse.cpp b/radio/1.4/legacy/RadioResponse.cpp
+index 3190c9d56c8b5ed7acdbd05905796df2f5c15c8f..4d01c829ba4a19780041b78f4a9aba68e4b85eaa 100644
+--- a/radio/1.4/legacy/RadioResponse.cpp
++++ b/radio/1.4/legacy/RadioResponse.cpp
+@@ -10,6 +10,21 @@
+ 
+ namespace android::hardware::radio::implementation {
+ 
++void RadioResponse::addEmergencyDialSerial(int32_t serial) {
++    std::lock_guard<std::mutex> lock(mEmergencyDialLock);
++    mEmergencyDialSerials.insert(serial);
++}
++
++void RadioResponse::clearEmergencyDialSerials() {
++    std::lock_guard<std::mutex> lock(mEmergencyDialLock);
++    mEmergencyDialSerials.clear();
++}
++
++bool RadioResponse::takeEmergencyDialSerial(int32_t serial) {
++    std::lock_guard<std::mutex> lock(mEmergencyDialLock);
++    return mEmergencyDialSerials.erase(serial) > 0;
++}
++
+ // Methods from ::android::hardware::radio::V1_0::IRadioResponse follow.
+ Return<void> RadioResponse::getIccCardStatusResponse(const V1_0::RadioResponseInfo& info,
+                                                      const V1_0::CardStatus& cardStatus) {
+@@ -68,6 +83,9 @@ Return<void> RadioResponse::getCurrentCallsResponse(const V1_0::RadioResponseInf
+ }
+ 
+ Return<void> RadioResponse::dialResponse(const V1_0::RadioResponseInfo& info) {
++    if (takeEmergencyDialSerial(info.serial)) {
++        return mRealRadioResponse->emergencyDialResponse(info);
++    }
+     return mRealRadioResponse->dialResponse(info);
+ }
+ 
+diff --git a/radio/1.4/legacy/RadioResponse.h b/radio/1.4/legacy/RadioResponse.h
+index aecd38d7881279b979d3b2a387998b98c14a4f92..ebf45051f101efcb828b6c85034f0aacc85ef7d3 100644
+--- a/radio/1.4/legacy/RadioResponse.h
++++ b/radio/1.4/legacy/RadioResponse.h
+@@ -10,6 +10,9 @@
+ #include <hidl/MQDescriptor.h>
+ #include <hidl/Status.h>
+ 
++#include <mutex>
++#include <set>
++
+ namespace android::hardware::radio::implementation {
+ 
+ using ::android::sp;
+@@ -306,6 +309,16 @@ struct RadioResponse : public V1_4::IRadioResponse {
+             V1_4::SimLockMultiSimPolicy multiSimPolicy) override;
+     Return<void> getSignalStrengthResponse_1_4(const V1_0::RadioResponseInfo& info,
+                                                const V1_4::SignalStrength& signalStrength) override;
++
++    // Serials of emergencyDial requests sent to the backend as dial.
++    void addEmergencyDialSerial(int32_t serial);
++    void clearEmergencyDialSerials();
++
++  private:
++    bool takeEmergencyDialSerial(int32_t serial);
++
++    std::mutex mEmergencyDialLock;
++    std::set<int32_t> mEmergencyDialSerials;
+ };
+ 
+ }  // namespace android::hardware::radio::implementation

@@ -1,0 +1,223 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:08:52 +0000
+Subject: radio: 1.4-legacy: Answer the requests that a 1.0 backend cannot
+ serve
+
+The framework holds a wake lock for each request until its response or
+the RIL timeout. startNetworkScan_1_4 answers REQUEST_NOT_SUPPORTED,
+outside its list, because that makes Settings fall back to
+getAvailableNetworks().
+---
+ radio/1.4/legacy/Radio.cpp | 97 ++++++++++++++++++++++++++------------
+ 1 file changed, 68 insertions(+), 29 deletions(-)
+
+diff --git a/radio/1.4/legacy/Radio.cpp b/radio/1.4/legacy/Radio.cpp
+index 4af7e35a936219f8f8c3a82239008ff39b54adf1..73f685471d1a063d7065826028f6bc3b1c82388b 100644
+--- a/radio/1.4/legacy/Radio.cpp
++++ b/radio/1.4/legacy/Radio.cpp
+@@ -55,8 +55,29 @@
+         }                                                    \
+     } while (0)
+ 
++// The framework holds a wake lock for each request until its response
++// arrives. A request that the backend cannot serve is answered here instead
++// of being dropped. A failed callback only means that the client is gone;
++// checking the status keeps libhidl from aborting on it.
++#define RESPOND(method, ...)                                           \
++    do {                                                               \
++        auto realRadioResponse = mRadioResponse->mRealRadioResponse;   \
++        if (realRadioResponse != nullptr) {                            \
++            realRadioResponse->method(__VA_ARGS__).isOk();             \
++        }                                                              \
++        return Void();                                                 \
++    } while (0)
++
+ namespace android::hardware::radio::implementation {
+ 
++static V1_0::RadioResponseInfo responseInfo(int32_t serial, V1_0::RadioError error) {
++    V1_0::RadioResponseInfo info = {};
++    info.type = V1_0::RadioResponseType::SOLICITED;
++    info.serial = serial;
++    info.error = error;
++    return info;
++}
++
+ Radio::Radio(sp<V1_0::IRadio> realRadio) : mRealRadio(realRadio) {}
+ 
+ // Methods from ::android::hardware::radio::V1_0::IRadio follow.
+@@ -619,8 +640,8 @@ Return<void> Radio::setCarrierInfoForImsiEncryption(
+         int32_t serial, const V1_1::ImsiEncryptionInfo& imsiEncryptionInfo) {
+     MAYBE_WRAP_V1_1_CALL(setCarrierInfoForImsiEncryption, serial, imsiEncryptionInfo);
+ 
+-    // TODO implement
+-    return Void();
++    RESPOND(setCarrierInfoForImsiEncryptionResponse,
++            responseInfo(serial, V1_0::RadioError::REQUEST_NOT_SUPPORTED));
+ }
+ 
+ Return<void> Radio::setSimCardPower_1_1(int32_t serial, V1_1::CardPowerState powerUp) {
+@@ -629,43 +650,46 @@ Return<void> Radio::setSimCardPower_1_1(int32_t serial, V1_1::CardPowerState pow
+     if(powerUp != V1_1::CardPowerState::POWER_UP_PASS_THROUGH)
+         WRAP_V1_0_CALL(setSimCardPower, serial, (bool) powerUp);
+ 
+-    return Void();
++    // A 1.0 backend has no pass-through power state.
++    RESPOND(setSimCardPowerResponse_1_1,
++            responseInfo(serial, V1_0::RadioError::REQUEST_NOT_SUPPORTED));
+ }
+ 
+ Return<void> Radio::startNetworkScan(int32_t serial, const V1_1::NetworkScanRequest& request) {
+     MAYBE_WRAP_V1_1_CALL(startNetworkScan, serial, request);
+ 
+-    // TODO implement
+-    return Void();
++    RESPOND(startNetworkScanResponse,
++            responseInfo(serial, V1_0::RadioError::REQUEST_NOT_SUPPORTED));
+ }
+ 
+ Return<void> Radio::stopNetworkScan(int32_t serial) {
+     MAYBE_WRAP_V1_1_CALL(stopNetworkScan, serial);
+ 
+-    // TODO implement
+-    return Void();
++    // No scan can be running, as none is ever started.
++    RESPOND(stopNetworkScanResponse, responseInfo(serial, V1_0::RadioError::NONE));
+ }
+ 
+ Return<void> Radio::startKeepalive(int32_t serial, const V1_1::KeepaliveRequest& keepalive) {
+     MAYBE_WRAP_V1_1_CALL(startKeepalive, serial, keepalive);
+ 
+-    // TODO implement
+-    return Void();
++    // A 1.0 modem has no keepalive offload slots.
++    RESPOND(startKeepaliveResponse, responseInfo(serial, V1_0::RadioError::NO_RESOURCES),
++            V1_1::KeepaliveStatus{});
+ }
+ 
+ Return<void> Radio::stopKeepalive(int32_t serial, int32_t sessionHandle) {
+     MAYBE_WRAP_V1_1_CALL(stopKeepalive, serial, sessionHandle);
+ 
+-    // TODO implement
+-    return Void();
++    // No keepalive session can exist, as none is ever started.
++    RESPOND(stopKeepaliveResponse, responseInfo(serial, V1_0::RadioError::INVALID_ARGUMENTS));
+ }
+ 
+ // Methods from ::android::hardware::radio::V1_2::IRadio follow.
+ Return<void> Radio::startNetworkScan_1_2(int32_t serial, const V1_2::NetworkScanRequest& request) {
+     MAYBE_WRAP_V1_2_CALL(startNetworkScan_1_2, serial, request);
+ 
+-    // TODO implement
+-    return Void();
++    RESPOND(startNetworkScanResponse,
++            responseInfo(serial, V1_0::RadioError::REQUEST_NOT_SUPPORTED));
+ }
+ 
+ Return<void> Radio::setIndicationFilter_1_2(
+@@ -681,8 +705,10 @@ Return<void> Radio::setSignalStrengthReportingCriteria(int32_t serial, int32_t h
+     MAYBE_WRAP_V1_2_CALL(setSignalStrengthReportingCriteria, serial, hysteresisMs, hysteresisDb,
+                          thresholdsDbm, accessNetwork);
+ 
+-    // TODO implement
+-    return Void();
++    // A 1.0 backend reports signal strength on its own schedule and cannot
++    // apply criteria.
++    RESPOND(setSignalStrengthReportingCriteriaResponse,
++            responseInfo(serial, V1_0::RadioError::INTERNAL_ERR));
+ }
+ 
+ Return<void> Radio::setLinkCapacityReportingCriteria(
+@@ -693,8 +719,9 @@ Return<void> Radio::setLinkCapacityReportingCriteria(
+                          hysteresisUlKbps, thresholdsDownlinkKbps, thresholdsUplinkKbps,
+                          accessNetwork);
+ 
+-    // TODO implement
+-    return Void();
++    // A 1.0 backend has no link capacity reporting.
++    RESPOND(setLinkCapacityReportingCriteriaResponse,
++            responseInfo(serial, V1_0::RadioError::INTERNAL_ERR));
+ }
+ 
+ Return<void> Radio::setupDataCall_1_2(int32_t serial, V1_2::AccessNetwork accessNetwork,
+@@ -706,8 +733,9 @@ Return<void> Radio::setupDataCall_1_2(int32_t serial, V1_2::AccessNetwork access
+     MAYBE_WRAP_V1_2_CALL(setupDataCall_1_2, serial, accessNetwork, dataProfileInfo, modemCognitive,
+                          roamingAllowed, isRoaming, reason, addresses, dnses);
+ 
+-    // TODO implement
+-    return Void();
++    // Clients of this 1.4 service use setupDataCall_1_4.
++    RESPOND(setupDataCallResponse, responseInfo(serial, V1_0::RadioError::REQUEST_NOT_SUPPORTED),
++            V1_0::SetupDataCallResult{});
+ }
+ 
+ Return<void> Radio::deactivateDataCall_1_2(int32_t serial, int32_t cid,
+@@ -722,22 +750,27 @@ Return<void> Radio::setSystemSelectionChannels(
+         const hidl_vec<V1_1::RadioAccessSpecifier>& specifiers) {
+     MAYBE_WRAP_V1_3_CALL(setSystemSelectionChannels, serial, specifyChannels, specifiers);
+ 
+-    // TODO implement
+-    return Void();
++    // A 1.0 backend always selects from all channels, which is what an
++    // empty request asks for; it cannot restrict them.
++    RESPOND(setSystemSelectionChannelsResponse,
++            responseInfo(serial, specifyChannels ? V1_0::RadioError::INTERNAL_ERR
++                                                 : V1_0::RadioError::NONE));
+ }
+ 
+ Return<void> Radio::enableModem(int32_t serial, bool on) {
+     MAYBE_WRAP_V1_3_CALL(enableModem, serial, on);
+ 
+-    // TODO implement
+-    return Void();
++    // The only modem stack of a 1.0 backend is always enabled and cannot be
++    // disabled.
++    RESPOND(enableModemResponse,
++            responseInfo(serial, on ? V1_0::RadioError::NONE : V1_0::RadioError::INVALID_STATE));
+ }
+ 
+ Return<void> Radio::getModemStackStatus(int32_t serial) {
+     MAYBE_WRAP_V1_3_CALL(getModemStackStatus, serial);
+ 
+-    // TODO implement
+-    return Void();
++    // See enableModem().
++    RESPOND(getModemStackStatusResponse, responseInfo(serial, V1_0::RadioError::NONE), true);
+ }
+ 
+ hidl_string getProtocolStringFromInt(const V1_4::PdpProtocolType protocol){
+@@ -809,7 +842,8 @@ Return<void> Radio::setDataProfile_1_4(int32_t serial,
+     if(legacyProfiles.size())
+         WRAP_V1_0_CALL(setDataProfile, serial, hidl_vec(legacyProfiles), mRadioResponse->mDataRoaming);
+ 
+-    return Void();
++    // A 1.0 backend keeps only persistent profiles; there is nothing to set.
++    RESPOND(setDataProfileResponse, responseInfo(serial, V1_0::RadioError::NONE));
+ }
+ 
+ Return<void> Radio::emergencyDial(int32_t serial, const V1_0::Dial& dialInfo,
+@@ -834,8 +868,12 @@ Return<void> Radio::startNetworkScan_1_4(int32_t serial, const V1_2::NetworkScan
+     legacyRequest.specifiers = request.specifiers;
+ 
+     MAYBE_WRAP_V1_1_CALL(startNetworkScan, serial, legacyRequest);
+-    // TODO implement
+-    return Void();
++
++    // Not in the 1.4 error list, but the framework maps it to
++    // NetworkScan.ERROR_UNSUPPORTED, and Settings then falls back to
++    // getAvailableNetworks(), which the backend serves.
++    RESPOND(startNetworkScanResponse_1_4,
++            responseInfo(serial, V1_0::RadioError::REQUEST_NOT_SUPPORTED));
+ }
+ 
+ Return<void> Radio::getPreferredNetworkTypeBitmap(int32_t serial) {
+@@ -952,7 +990,8 @@ Return<void> Radio::setAllowedCarriers_1_4(int32_t serial,
+         WRAP_V1_0_CALL(setAllowedCarriers, serial, isAllCarriersAllowed, legacyCarriers);
+     }
+ 
+-    return Void();
++    RESPOND(setAllowedCarriersResponse_1_4,
++            responseInfo(serial, V1_0::RadioError::REQUEST_NOT_SUPPORTED));
+ }
+ 
+ Return<void> Radio::getAllowedCarriers_1_4(int32_t serial) {
