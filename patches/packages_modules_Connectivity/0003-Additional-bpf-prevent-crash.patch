@@ -1,0 +1,64 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Pierre-Hugues Husson <phh@phh.me>
+Date: Thu, 17 Oct 2024 06:59:48 -0400
+Subject: Additional bpf prevent-crash
+
+[eightscrow: from
+https://github.com/MisterZtr/LineageOS_gsi/blob/7bf212f449d1aa253ebc97b1ab3c4924be88effa/patches/trebledroid/platform_packages_modules_Connectivity/0008-Additional-bpf-prevent-crash.patch;
+use TRAFFIC_PERMISSION_INTERNET]
+---
+ framework/src/android/net/BpfNetMapsUtils.java           | 9 ++++-----
+ .../src/com/android/server/net/NetworkStatsService.java  | 3 ++-
+ service/src/com/android/server/BpfNetMaps.java           | 1 +
+ 3 files changed, 7 insertions(+), 6 deletions(-)
+
+diff --git a/framework/src/android/net/BpfNetMapsUtils.java b/framework/src/android/net/BpfNetMapsUtils.java
+index 4a1384f0d8dc72419ea30ccf8f3695517b168f16..df49dae2c293201b77b2eb623afcb2ff56867103 100644
+--- a/framework/src/android/net/BpfNetMapsUtils.java
++++ b/framework/src/android/net/BpfNetMapsUtils.java
+@@ -273,15 +273,14 @@ public class BpfNetMapsUtils {
+             return BLOCKED_REASON_NONE;
+         }
+ 
+-        final long uidRuleConfig;
+-        final long uidMatch;
++        long uidRuleConfig = 0;
++        long uidMatch = 0;
+         try {
+             uidRuleConfig = configurationMap.getValue(UID_RULES_CONFIGURATION_KEY).val;
+             final UidOwnerValue value = uidOwnerMap.getValue(new Struct.S32(uid));
+             uidMatch = (value != null) ? value.rule : 0L;
+-        } catch (ErrnoException e) {
+-            throw new ServiceSpecificException(e.errno,
+-                    "Unable to get firewall chain status: " + Os.strerror(e.errno));
++        } catch (Throwable e) {
++            android.util.Log.e("BpfNetMapsUtils", "Unable to get firewall chain status");
+         }
+         final long blockingMatches = (uidRuleConfig & ~uidMatch & sMaskDropIfUnset)
+                 | (uidRuleConfig & uidMatch & sMaskDropIfSet);
+diff --git a/service-t/src/com/android/server/net/NetworkStatsService.java b/service-t/src/com/android/server/net/NetworkStatsService.java
+index 37ddd45124c89377c814eaed2cdbb0501a6227dc..709a2de89403a6459d112339dc0941ea3151c20d 100644
+--- a/service-t/src/com/android/server/net/NetworkStatsService.java
++++ b/service-t/src/com/android/server/net/NetworkStatsService.java
+@@ -3361,7 +3361,8 @@ public class NetworkStatsService extends INetworkStatsService.Stub {
+         try {
+             return mStatsFactory.readNetworkStatsDetail(uid, ifaces, tag);
+         } catch (IOException e) {
+-            throw new IllegalStateException(e);
++            android.util.Log.e("NetworkStatsService", "Failed grabbing network stats");
++            return new NetworkStats(1, 0);
+         }
+     }
+ 
+diff --git a/service/src/com/android/server/BpfNetMaps.java b/service/src/com/android/server/BpfNetMaps.java
+index 5d494d8a4e2300592ff2299ab4ca786529ea7709..5e22ea148fbce036b295fc5047e72495437b895c 100644
+--- a/service/src/com/android/server/BpfNetMaps.java
++++ b/service/src/com/android/server/BpfNetMaps.java
+@@ -2076,6 +2076,7 @@ public class BpfNetMaps {
+         }
+ 
+         final int appId = UserHandle.getAppId(uid);
++        if (sUidPermissionMap == null) return TRAFFIC_PERMISSION_INTERNET;
+         try {
+             // Key of uid permission map is appId
+             // TODO: Rename map name

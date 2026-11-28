@@ -1,0 +1,42 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:09:29 +0000
+Subject: ClatCoordinator: Start clatd without the cookie tag map
+
+Kernels without eBPF have neither the map nor SO_COOKIE, so tagging
+the write socket fails and 464xlat never starts.
+---
+ .../server/connectivity/ClatCoordinator.java        | 13 +++++++++----
+ 1 file changed, 9 insertions(+), 4 deletions(-)
+
+diff --git a/service/src/com/android/server/connectivity/ClatCoordinator.java b/service/src/com/android/server/connectivity/ClatCoordinator.java
+index 8266a87212735cf0b71aacd725936be90d1971e0..aea474b4d23bed0253aa598203a5602896c72199 100644
+--- a/service/src/com/android/server/connectivity/ClatCoordinator.java
++++ b/service/src/com/android/server/connectivity/ClatCoordinator.java
+@@ -628,9 +628,12 @@ public class ClatCoordinator {
+             // Start translating packets to the new prefix.
+             mDeps.addAnycastSetsockopt(writeSock6.getFileDescriptor(), v6Str, ifIndex);
+             // Tag socket as AID_CLAT to avoid duplicated CLAT data usage accounting.
+-            cookie = mDeps.getSocketCookie(writeSock6.getFileDescriptor());
+-            tagSocketAsClat(cookie);
+-            isSocketTagged = true;
++            // Without the cookie tag map there is no BPF accounting to correct.
++            if (mCookieTagMap != null) {
++                cookie = mDeps.getSocketCookie(writeSock6.getFileDescriptor());
++                tagSocketAsClat(cookie);
++                isSocketTagged = true;
++            }
+             // Update our packet socket filter to reflect the new 464xlat IP address.
+             mDeps.configurePacketSocket(readSock6.getFileDescriptor(), v6Str, ifIndex);
+ 
+@@ -756,7 +759,9 @@ public class ClatCoordinator {
+ 
+         maybeStopBpf(mClatdTracker);
+         mDeps.stopClatd(mClatdTracker.pid);
+-        untagSocket(mClatdTracker.cookie);
++        if (mCookieTagMap != null) {
++            untagSocket(mClatdTracker.cookie);
++        }
+ 
+         Log.i(TAG, "clatd on " + mClatdTracker.iface + " stopped");
+         mClatdTracker = null;

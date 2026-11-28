@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Pierre-Hugues Husson <phh@phh.me>
+Date: Wed, 26 Oct 2022 18:10:04 -0400
+Subject: Allow failing to load bpf programs, for BPF-less devices
+
+Change-Id: I68ba3be2e15c188e56e32a6ecf844e1ca64d560f
+[eightscrow: from
+https://github.com/MisterZtr/LineageOS_gsi/blob/7bf212f449d1aa253ebc97b1ab3c4924be88effa/patches/trebledroid/platform_packages_modules_Connectivity/0001-Allow-failing-to-load-bpf-programs-for-BPF-less-devi.patch;
+skip the program and map setup when NetBpfLoad did not finish]
+---
+ bpf/netd/BpfHandler.cpp | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/bpf/netd/BpfHandler.cpp b/bpf/netd/BpfHandler.cpp
+index 9b57548b54d055b1da43c800da88c1d37e168566..ea118ebfccd1a4e77ec5408cd9234d9d3282bfcc 100644
+--- a/bpf/netd/BpfHandler.cpp
++++ b/bpf/netd/BpfHandler.cpp
+@@ -317,6 +317,11 @@ Result<void> BpfHandler::init(const char* cg2_path) {
+     //
+     if (!isAtLeast25Q2) waitForBpf();
+ 
++    if (!mainlineNetBpfLoadDone()) {
++        ALOGW("Networking BPF programs are not loaded, continuing without BPF");
++        return {};
++    }
++
+     RETURN_IF_NOT_OK(initPrograms(cg2_path));
+     RETURN_IF_NOT_OK(initMaps());
+ 
