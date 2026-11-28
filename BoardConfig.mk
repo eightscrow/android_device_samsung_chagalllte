@@ -21,6 +21,7 @@ LOCAL_PATH := device/samsung/chagalllte
 
 # Include path
 TARGET_SPECIFIC_HEADER_PATH += $(LOCAL_PATH)/include
+$(call soong_config_set,samsungVars,target_specific_header_path,device/samsung/chagalllte/include)
 
 # Assert
 TARGET_OTA_ASSERT_DEVICE := chagalllte

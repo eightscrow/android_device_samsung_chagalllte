@@ -1,3 +1,6 @@
 # Power HAL
 /sys/devices/platform/mali\.0/dvfs_min_lock    u:object_r:sysfs_gpu:s0
 /sys/power/cpufreq_min_limit                   u:object_r:sysfs_power_writable:s0
+
+# IR
+/sys/devices/virtual/sec/sec_ir/ir_send        u:object_r:sysfs_sec_ir:s0
