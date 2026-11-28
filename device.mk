@@ -53,8 +53,8 @@ PRODUCT_SOONG_NAMESPACES += \
 # Radio
 PRODUCT_PACKAGES += \
     libxml2 \
-    rild \
-    libril \
+    rild-samsung \
+    libril-samsung \
     android.hardware.radio@1.0 \
     android.hardware.radio.deprecated@1.0
 
