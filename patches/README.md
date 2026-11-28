@@ -29,6 +29,7 @@ Apply from the Android source root after syncing these revisions:
 | system/memory/lmkd | platform/system/memory/lmkd | c3601e823bd07c9c190f67e2f9bc7486e4978328 |
 | system/netd | LineageOS/android_system_netd | fb7e47052620fd1139522e2b3d1343c8680f7c0f |
 | system/vold | LineageOS/android_system_vold | 11d8982f824d52e8122c7aa732207ba66b8f23c8 |
+| vendor/samsung/chagall-common | exynos5420/android_vendor_samsung_chagall-common | 3ef6a550213d915356d3fb25cf0560f5d5c87d3d |
 
 ```sh
 git -C art apply ../device/samsung/chagalllte/patches/art/0001-art-Conditionally-remove-version-check-for-memfd_cre.patch
@@ -111,6 +112,7 @@ git -C system/memory/lmkd apply ../../../device/samsung/chagalllte/patches/syste
 git -C system/netd apply ../../device/samsung/chagalllte/patches/system_netd/0001-BandwidthController-Skip-the-xt_bpf-rules-on-kernels.patch
 git -C system/netd apply ../../device/samsung/chagalllte/patches/system_netd/0002-BandwidthController-Add-owner-rules-for-the-xt_qtagu.patch
 git -C system/vold apply ../../device/samsung/chagalllte/patches/system_vold/0001-Vfat-Do-not-set-time_offset-on-mount.patch
+git -C vendor/samsung/chagall-common apply ../../../device/samsung/chagalllte/patches/vendor_samsung_chagall-common/0001-chagall-common-Drop-the-Validity-fingerprint-blobs.patch
 ```
 
 Do not reapply patches already present in the source tree.
