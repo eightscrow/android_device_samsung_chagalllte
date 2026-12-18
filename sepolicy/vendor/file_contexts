@@ -10,3 +10,6 @@
 
 # RIL
 /(vendor|system/vendor)/bin/hw/rild-samsung    u:object_r:rild_exec:s0
+
+# Camera
+/(vendor|system/vendor)/bin/hw/android\.hardware\.camera\.provider-service_32\.samsung    u:object_r:hal_camera_default_exec:s0

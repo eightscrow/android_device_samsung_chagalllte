@@ -78,8 +78,24 @@ PRODUCT_PROPERTY_OVERRIDES += \
 # System properties
 -include $(LOCAL_PATH)/system_prop.mk
 
+# Camera
+PRODUCT_NO_CAMERA := false
+CHAGALL_CAMERA_COMPAT_BLOBS := true
+
 # Inherit from chagall-common
 $(call inherit-product, device/samsung/chagall-common/device-common.mk)
 
 # call the proprietary setup
 $(call inherit-product, vendor/samsung/chagalllte/chagalllte-vendor.mk)
+
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.camera.autofocus.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.autofocus.xml \
+    frameworks/native/data/etc/android.hardware.camera.front.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.front.xml
+
+PRODUCT_PACKAGES += \
+    android.hardware.camera.provider-service_32.samsung \
+    camera.exynos5 \
+    libchagall_camera_compat \
+    libexynoscamera \
+    libhwjpeg \
+    libvdis
