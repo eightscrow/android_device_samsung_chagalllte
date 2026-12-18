@@ -80,4 +80,42 @@ LOCAL_PREBUILT_MODULE_FILE := $(CHAGALL_CAMERA_PATCHED_DIR)/libexynoscamera.so
 LOCAL_REQUIRED_MODULES := libchagall_camera_compat libhwjpeg libvdis
 include $(BUILD_PREBUILT)
 endif
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := camera.exynos5
+LOCAL_VENDOR_MODULE := true
+LOCAL_MULTILIB := 32
+LOCAL_MODULE_RELATIVE_PATH := hw
+LOCAL_SRC_FILES := \
+	BufferMapper.cpp \
+	Camera3Device.cpp \
+	CameraModule.cpp \
+	ExynosBackend.cpp \
+	Hal3Engine.cpp \
+	Metadata.cpp
+LOCAL_C_INCLUDES := \
+	hardware/samsung/aidl/camera/libhardware_headers/include \
+	frameworks/av/camera/include \
+	hardware/samsung_slsi/exynos/include \
+	system/media/camera/include
+LOCAL_HEADER_LIBRARIES := \
+	libhardware_headers.camera3_samsung \
+	libhardware_headers \
+	libion_headers \
+	libsystem_headers
+LOCAL_SHARED_LIBRARIES := \
+	libcamera_metadata \
+	libchagall_camera_compat \
+	libdl \
+	libhardware \
+	libion_exynos \
+	liblog \
+	libutils
+LOCAL_REQUIRED_MODULES := \
+	libchagall_camera_compat \
+	libexynoscamera \
+	libhwjpeg \
+	libvdis
+LOCAL_CPPFLAGS := -std=c++17 -Wall -Wextra -Werror -fno-exceptions -fno-rtti
+include $(BUILD_SHARED_LIBRARY)
 endif
