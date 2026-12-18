@@ -118,6 +118,7 @@ git -C vendor/samsung/chagall-common am ../../../device/samsung/chagalllte/patch
 git -C vendor/samsung/chagalllte am ../../../device/samsung/chagalllte/patches/vendor_samsung_chagalllte/0001-chagalllte-Apply-the-blob-edits-of-extract-files.sh.patch
 git -C vendor/samsung/chagalllte am ../../../device/samsung/chagalllte/patches/vendor_samsung_chagalllte/0002-chagalllte-Stop-installing-the-legacy-IR-HAL.patch
 git -C vendor/samsung/universal5420-common am ../../../device/samsung/chagalllte/patches/vendor_samsung_universal5420-common/0001-universal5420-common-Drop-dead-links-from-the-Mali-a.patch
+git -C vendor/samsung/universal5420-common am ../../../device/samsung/chagalllte/patches/vendor_samsung_universal5420-common/0002-universal5420-common-Guard-the-stock-camera-library-copies.patch
 ```
 
 Do not reapply patches already present in the source tree.

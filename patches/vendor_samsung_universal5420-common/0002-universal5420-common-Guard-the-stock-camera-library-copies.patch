@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: eightscrow <183341520+eightscrow@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 09:30:23 +0200
+Subject: [PATCH] universal5420-common: Guard the stock camera library copies
+
+The camera module installs copies with vendor-local dependencies.
+---
+ universal5420-common-vendor.mk | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/universal5420-common-vendor.mk b/universal5420-common-vendor.mk
+index bb08e8a..531aa6a 100644
+--- a/universal5420-common-vendor.mk
++++ b/universal5420-common-vendor.mk
+@@ -11,8 +11,6 @@ PRODUCT_COPY_FILES += \
+     vendor/samsung/universal5420-common/proprietary/vendor/lib/libMcRegistry.so:$(TARGET_COPY_OUT_VENDOR)/lib/libMcRegistry.so \
+     vendor/samsung/universal5420-common/proprietary/vendor/lib/libaptX_encoder.so:$(TARGET_COPY_OUT_VENDOR)/lib/libaptX_encoder.so \
+     vendor/samsung/universal5420-common/proprietary/lib/libaudioroute.so:$(TARGET_COPY_OUT_SYSTEM)/lib/libaudioroute.so \
+-    vendor/samsung/universal5420-common/proprietary/vendor/lib/libexynoscamera.so:$(TARGET_COPY_OUT_VENDOR)/lib/libexynoscamera.so \
+-    vendor/samsung/universal5420-common/proprietary/vendor/lib/libvdis.so:$(TARGET_COPY_OUT_VENDOR)/lib/libvdis.so \
+     vendor/samsung/universal5420-common/proprietary/vendor/bin/hw/android.hardware.drm@1.1-service.widevine:$(TARGET_COPY_OUT_VENDOR)/bin/hw/android.hardware.drm@1.1-service.widevine \
+     vendor/samsung/universal5420-common/proprietary/vendor/etc/init/android.hardware.drm@1.1-service.widevine.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.drm@1.1-service.widevine.rc \
+     vendor/samsung/universal5420-common/proprietary/vendor/firmware/bcm4350_V0301.0609.hcd:$(TARGET_COPY_OUT_VENDOR)/firmware/bcm4350_V0301.0609.hcd \
+@@ -26,3 +24,9 @@ PRODUCT_COPY_FILES += \
+     vendor/samsung/universal5420-common/proprietary/vendor/lib/libstlport.so:$(TARGET_COPY_OUT_VENDOR)/lib/libstlport.so \
+     vendor/samsung/universal5420-common/proprietary/vendor/lib/libwvhidl.so:$(TARGET_COPY_OUT_VENDOR)/lib/libwvhidl.so \
+     vendor/samsung/universal5420-common/proprietary/vendor/lib/mediadrm/libwvdrmengine.so:$(TARGET_COPY_OUT_VENDOR)/lib/mediadrm/libwvdrmengine.so
++
++ifneq ($(CHAGALL_CAMERA_COMPAT_BLOBS),true)
++PRODUCT_COPY_FILES += \
++    vendor/samsung/universal5420-common/proprietary/vendor/lib/libexynoscamera.so:$(TARGET_COPY_OUT_VENDOR)/lib/libexynoscamera.so \
++    vendor/samsung/universal5420-common/proprietary/vendor/lib/libvdis.so:$(TARGET_COPY_OUT_VENDOR)/lib/libvdis.so
++endif
